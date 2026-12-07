@@ -1,29 +1,30 @@
 import { useEffect, useRef, useState } from "react";
 import { AddButton, CartDrawer, CartPill, ItemPicker } from "../components/Cart";
-import { DRINKS, FOOD } from "../data/menu";
+import { DRINKS, FOOD, HOURS } from "../data/menu";
 import { pruneCart, useCart } from "../lib/cart";
-import { itemLine, setLiveMenu } from "../lib/order";
+import { fmtTime, itemLine, nameOf, photoOf, setLiveMenu } from "../lib/order";
 
 const CATEGORIES = [...FOOD, ...DRINKS];
 const isDrink = (c) => DRINKS.some((d) => d.id === c.id);
 
-const STEPS = ["Pick from the menu", "Pay online", "Pick up or dine in"];
+const STEPS = ["Pick from the menu", "Pickup, dine-in or delivery", "Pay by GCash, bank or cash"];
 
-// /order: the full menu with a cart. Tap a card for details, + to add; the bar at the bottom opens the cart.
+// /menu (and /order): the full menu with a cart. Tap a card for details, + to add; the bar at the bottom opens the cart.
 export default function OrderPage() {
   const [picking, setPicking] = useState(null); // item whose details/options are open
   const [cartOpen, setCartOpen] = useState(false);
-  // today's prices and sold-out items from the dashboard's Inventory; menu.js prices show until then
-  const [, setMenuLoaded] = useState(false);
+  // today's prices, sold-out items and photos from the dashboard's Inventory; menu.js prices show until then.
+  // Photos wait for it (a fast, edge-cached call), so a card never loads its built-in photo and then an uploaded one.
+  const [menuSettled, setMenuSettled] = useState(false);
   useEffect(() => {
     fetch("/api/menu")
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((rows) => {
         setLiveMenu(rows);
         pruneCart();
-        setMenuLoaded(true);
       })
-      .catch(() => {}); // checkout re-prices on the server anyway
+      .catch(() => {}) // checkout re-prices on the server anyway
+      .finally(() => setMenuSettled(true));
   }, []);
   // what can be ordered right now, by category; empty categories drop out
   const shown = CATEGORIES.map((c) => ({ ...c, items: c.items.filter(itemLine) })).filter((c) => c.items.length);
@@ -50,7 +51,7 @@ export default function OrderPage() {
             ))}
           </ol>
           <p className="mt-3 text-sm text-espresso/70">
-            Order for today or tomorrow · Pay with GCash, Maya, card or QR Ph
+            Order for today or tomorrow · Open {fmtTime(HOURS.open)} – {fmtTime(HOURS.close)} · Delivery around Moalboal
           </p>
         </div>
       </section>
@@ -68,7 +69,7 @@ export default function OrderPage() {
             <ul className={`mt-6 grid gap-3 ${c.items.length > 1 ? "md:grid-cols-2" : "md:max-w-[calc(50%-0.375rem)]"} ${isDrink(c) ? "lg:grid-cols-3" : ""}`}>
               {c.items.map((it) => (
                 <li key={it.id}>
-                  <ItemCard item={it} count={inCart[it.id]} onPick={setPicking} />
+                  <ItemCard item={it} count={inCart[it.id]} onPick={setPicking} ready={menuSettled} />
                 </li>
               ))}
             </ul>
@@ -84,13 +85,15 @@ export default function OrderPage() {
 }
 
 // One menu item. The name is a button stretched over the card (details); + sits above it (quick add).
-function ItemCard({ item, count, onPick }) {
+function ItemCard({ item, count, onPick, ready }) {
+  // until the live menu settles, hold the built-in photo's place with a blank tile
+  const src = ready ? photoOf(item) : null;
   return (
     <article className="relative flex h-full gap-4 rounded-2xl bg-white/60 p-4 ring-1 ring-espresso/10 transition-shadow duration-150 has-[h3_button:hover]:ring-teal has-[h3_button:focus-visible]:ring-2 has-[h3_button:focus-visible]:ring-teal">
       <div className="flex min-w-0 flex-1 flex-col">
         <h3 className="font-display text-lg leading-snug font-semibold">
           <button type="button" onClick={() => onPick(item)} className="text-left outline-none after:absolute after:inset-0 after:rounded-2xl">
-            {item.name}
+            {nameOf(item)}
           </button>
         </h3>
         {item.desc && <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-espresso/70">{item.desc}</p>}
@@ -100,9 +103,13 @@ function ItemCard({ item, count, onPick }) {
           {count > 0 && <span className="rounded-full bg-tiffany/60 px-2 py-0.5 text-xs font-bold text-espresso">{count} in order</span>}
         </div>
       </div>
-      {item.img ? (
+      {src || (!ready && item.img) ? (
         <div className="pointer-events-none relative shrink-0 self-start">
-          <img src={`/food/${item.img}.webp`} alt="" loading="lazy" className="size-24 rounded-xl object-cover sm:size-28" />
+          {src ? (
+            <img src={src} alt="" width="112" height="112" loading="lazy" decoding="async" className="size-24 rounded-xl bg-espresso/5 object-cover sm:size-28" />
+          ) : (
+            <div className="size-24 rounded-xl bg-espresso/5 sm:size-28" />
+          )}
           <AddButton item={item} onPick={onPick} className="pointer-events-auto absolute -right-2 -bottom-2 z-10" />
         </div>
       ) : (

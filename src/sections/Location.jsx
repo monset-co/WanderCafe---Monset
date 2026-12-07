@@ -1,6 +1,8 @@
 import { motion } from "motion/react";
 import { Icon, reveal } from "../components/ui";
 import { kmFrom, LOCATION, SPOTS } from "../data/place";
+import { HOURS } from "../data/menu";
+import { fmtTime } from "../lib/order";
 
 // Google's keyless embed: no API key, no script, just an iframe at the pin.
 const EMBED = `https://maps.google.com/maps?q=${LOCATION.lat},${LOCATION.lng}&z=14&output=embed`;
@@ -30,9 +32,12 @@ export default function Location() {
               />
             </div>
             <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-              <p className="flex items-center gap-2 font-semibold">
-                <Icon name="pin" className="size-5 text-teal" /> {LOCATION.area}
-              </p>
+              <div>
+                <p className="flex items-center gap-2 font-semibold">
+                  <Icon name="pin" className="size-5 text-teal" /> {LOCATION.area}
+                </p>
+                <p className="mt-1 pl-7 text-sm text-espresso/75">Open daily, {fmtTime(HOURS.open)} to {fmtTime(HOURS.close)}</p>
+              </div>
               <div className="flex gap-3">
                 <a href={DIRECTIONS} target="_blank" rel="noreferrer" className="rounded-full bg-teal-deep px-5 py-2.5 text-sm font-bold text-cream transition-transform duration-150 active:scale-[0.97]">
                   Get directions

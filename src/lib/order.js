@@ -1,4 +1,5 @@
 import { DRINKS, FOOD, HOURS } from "../data/menu.js";
+import { kmFrom, LOCATION } from "../data/place.js";
 import { addDays, todayPH } from "./booking.js";
 
 // Shared by the cart (to show prices) and api/checkout.js (to charge them).
@@ -10,11 +11,26 @@ const ITEMS = new Map([...FOOD, ...DRINKS].flatMap((c) => c.items.map((i) => [i.
 export const findItem = (id) => ITEMS.get(id);
 
 export const MAX_QTY = 20;
+
+// Delivery: Moalboal only, to the guest's exact map pin. PLACEHOLDER radius (straight line from the cafe),
+// no delivery fee for now. Confirm both with the owner.
+export const DELIVERY = { radiusKm: 8 };
+export const deliveryKm = (pin) => kmFrom(LOCATION, pin);
+export const inDeliveryArea = (pin) =>
+  Number.isFinite(pin?.lat) && Number.isFinite(pin?.lng) && deliveryKm(pin) <= DELIVERY.radiusKm;
+
+// How the guest pays. The owner checks GCash and bank transfers by hand (receipt screenshot required).
+export const PAYMENTS = {
+  gcash: { label: "GCash", proof: true },
+  cash: { label: "Cash", proof: false },
+  bank_transfer: { label: "Bank transfer", proof: true },
+};
+export const MODES = { pickup: "Pickup", "dine-in": "Dine-in", delivery: "Delivery" };
 const MAX_LINES = 30;
 
 // ponytail: one module-level price list, replaced whole on each load (page fetch, or per checkout on the
 // server). Pass it through as an argument if this ever runs requests that need different lists at once.
-let live = null; // Map code -> { price, active }, or null = not loaded
+let live = null; // Map code -> { name, price, active }, or null = not loaded
 export function setLiveMenu(rows) {
   live = new Map(rows.map((r) => [r.code, r]));
 }
@@ -23,6 +39,21 @@ const onMenu = (code) => !code || !live || live.get(code)?.active === true;
 const priceOf = (code, fallback) => live?.get(code)?.price ?? fallback;
 
 export const choiceOn = (c) => onMenu(c.code ?? c.extra);
+
+// The name the dashboard's Inventory gives the item's product (rename it there and the site follows),
+// else menu.js's. Items whose choices are separate products (the Filipino plate's ulam, Crispy Pata's
+// group meal) keep menu.js's name: their product's name describes one choice, not the dish.
+export const nameOf = (item) =>
+  (!item.options?.some((g) => g.choices.some((c) => c.code)) && live?.get(item.code)?.name) || item.name;
+// The item's photo URL, or null. size "sm": a 256 px square (cards, cart); "lg": the full photo (item details).
+// A photo uploaded in the dashboard (Inventory › Details) wins; else menu.js's built-in public/food/<img>.webp.
+// Uploaded photos go through /api/photo (same domain, cached a year); their -sm file is the thumbnail.
+export function photoOf(item, size = "sm") {
+  const up = live?.get(item.code)?.img;
+  if (up) return `/api/photo?f=${size === "sm" ? up.replace(/\.(webp|jpg)$/, "-sm.$1") : up}`;
+  return item.img ? `/food/${size === "sm" ? "sm/" : ""}${item.img}.webp` : null;
+}
+
 // what a choice adds to the default: an add-on's own price, or the gap between products (ala carte -> group meal)
 export const choicePrice = (item, c) =>
   c.extra ? priceOf(c.extra, c.price ?? 0) : c.code ? priceOf(c.code, item.price + (c.price ?? 0)) - priceOf(item.code, item.price) : 0;
@@ -54,7 +85,7 @@ export function describeLine({ itemId, choices = [] }) {
     item, code, unit,
     extras: extras.map((c) => c.extra),
     choices,
-    label: shown.length ? `${item.name} (${shown.join(", ")})` : item.name,
+    label: shown.length ? `${nameOf(item)} (${shown.join(", ")})` : nameOf(item),
   };
 }
 
@@ -116,20 +147,32 @@ export function checkOrder(input, now = Date.now()) {
     lines.push({ ...d, qty: l.qty });
   }
 
-  if (o.mode !== "pickup" && o.mode !== "dine-in") return { error: "Choose pickup or dine-in." };
+  if (!MODES[o.mode]) return { error: "Choose pickup, dine-in or delivery." };
   if (o.day !== 0 && o.day !== 1) return { error: "Choose today or tomorrow." };
   if (!timeSlots(o.day, now - GRACE_MS, leadFor(lines)).includes(o.time)) return { error: "That time isn't available anymore. Please pick another." };
+
+  let delivery = null;
+  if (o.mode === "delivery") {
+    const pin = { lat: Number(o.lat), lng: Number(o.lng) };
+    if (o.lat == null || o.lng == null || !Number.isFinite(pin.lat) || !Number.isFinite(pin.lng))
+      return { error: "Drop a pin on the map where we should deliver." };
+    if (!inDeliveryArea(pin)) return { error: `Sorry, we only deliver around Moalboal (within ${DELIVERY.radiusKm} km of the cafe).` };
+    const address = String(o.address ?? "").trim();
+    if (address.length < 5 || address.length > 200) return { error: "Tell the rider your house, street or a landmark." };
+    delivery = { ...pin, address };
+  }
 
   const name = String(o.name ?? "").trim();
   const email = String(o.email ?? "").trim();
   const phone = String(o.phone ?? "").trim();
   const notes = String(o.notes ?? "").trim();
   if (name.length < 2 || name.length > 80) return { error: "Please enter your name." };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) return { error: "Please enter a valid email." };
   if (!/^[+\d][\d\s-]{6,18}$/.test(phone)) return { error: "Please enter a valid mobile number." };
+  if (email && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120)) return { error: "Please enter a valid email, or leave it empty." };
   if (notes.length > 200) return { error: "Keep notes under 200 characters." };
+  if (!PAYMENTS[o.payment]) return { error: "Choose how you'll pay." };
 
   const total = lines.reduce((sum, l) => sum + l.unit * l.qty, 0) * 100;
   const date = addDays(todayPH(now), o.day);
-  return { lines, order: { mode: o.mode, date, time: o.time, name, email, phone, notes }, total };
+  return { lines, order: { mode: o.mode, date, time: o.time, name, email, phone, notes, payment: o.payment, delivery }, total };
 }

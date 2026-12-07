@@ -2,15 +2,20 @@
 // The handlers are Web-standard (Request in, Response out) and read process.env, so this copies the
 // Worker's variables and secrets there. Set them in Cloudflare › Settings › Variables and Secrets:
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY   the dashboard's Supabase project (same as the dashboard Worker)
-//   PAYMONGO_SECRET_KEY, PAYMONGO_WEBHOOK_SECRET, SITE_URL (optional)
+//   SITE_URL (optional: the public URL in receipt links on the order board)
+//   PAYMONGO_SECRET_KEY, PAYMONGO_WEBHOOK_SECRET  only once online payment (api/checkout.js) is back
 import process from "node:process";
-import * as checkout from "../api/checkout.js";
 import * as menu from "../api/menu.js";
+import * as order from "../api/order.js";
+import * as photo from "../api/photo.js";
+import * as proof from "../api/proof.js";
 import * as status from "../api/status.js";
+import * as track from "../api/track.js";
 import * as webhook from "../api/paymongo-webhook.js";
 
-// Room booking (api/availability.js, the booking half of checkout) stays off until the B&B goes online.
-const ROUTES = { "/api/checkout": checkout, "/api/menu": menu, "/api/status": status, "/api/paymongo-webhook": webhook };
+// Orders are paid by GCash QR, bank transfer or cash and checked by hand (api/order.js). PayMongo checkout
+// (api/checkout.js) and room booking (api/availability.js) stay off; the webhook stays for old sessions.
+const ROUTES = { "/api/order": order, "/api/proof": proof, "/api/menu": menu, "/api/photo": photo, "/api/status": status, "/api/track": track, "/api/paymongo-webhook": webhook };
 
 export default {
   async fetch(request, env) {

@@ -34,9 +34,9 @@ const TONES = {
 
 // A photo, or a designed stand-in until the real one exists: brand gradient, the badge,
 // the caption, and a dashed frame so nobody mistakes it for the finished thing.
-export function Photo({ photo, tone = "teal", small = false, className = "" }) {
+export function Photo({ photo, tone = "teal", small = false, eager = false, className = "" }) {
   if (photo.src)
-    return <img src={photo.src} alt={photo.label} loading="lazy" className={`object-cover ${className}`} />;
+    return <img src={photo.src} alt={photo.label} loading={eager ? "eager" : "lazy"} decoding="async" style={photo.pos && { objectPosition: photo.pos }} className={`object-cover ${className}`} />;
   return (
     <div
       role="img"

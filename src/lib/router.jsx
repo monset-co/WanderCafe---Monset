@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 
 // A tiny router on the History API: three pages don't need a routing library.
@@ -35,9 +35,11 @@ export function navigate(to) {
     current = url.pathname;
     history.pushState(null, "", url);
     emit();
+    // A section on another page (/#location from /menu): the new page may not be in the DOM yet, so the
+    // page scrolls itself there once mounted (useHashScroll). Without a hash, start at the top.
     const target = url.hash && document.querySelector(url.hash);
     if (target) target.scrollIntoView();
-    else scrollTo(0, 0);
+    else if (!url.hash) scrollTo(0, 0);
   });
 }
 
@@ -48,6 +50,19 @@ addEventListener("popstate", () => {
   current = location.pathname;
   transition(emit);
 });
+
+// For pages with sections: on mount, scroll to the section in the URL's hash (e.g. /#location),
+// which navigate() can't do when it arrives from another page before this one has rendered.
+export function useHashScroll() {
+  useEffect(() => {
+    const id = location.hash.slice(1);
+    if (!id) return;
+    const go = () => document.getElementById(id)?.scrollIntoView();
+    go();
+    const t = setTimeout(go, 400); // again once photos and fonts have settled the layout
+    return () => clearTimeout(t);
+  }, []);
+}
 
 // <a> that navigates in-app; modified clicks (new tab etc.) still behave like normal links
 export function Link({ to, onClick, ...props }) {
