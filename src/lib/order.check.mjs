@@ -1,6 +1,6 @@
 // Run with `npm run check`. Fails loudly if order pricing or validation breaks.
 import assert from "node:assert/strict";
-import { checkOrder, defaultChoices, describeLine, findItem, fmtTime, liveSlot, setLiveMenu, timeSlots } from "./order.js";
+import { checkOrder, DELIVERY, nameOf, defaultChoices, describeLine, findItem, fmtTime, liveSlot, setLiveMenu, timeSlots } from "./order.js";
 
 // 9:00 AM in Manila
 const now = Date.parse("2026-11-02T01:00:00Z");
@@ -15,7 +15,7 @@ assert.equal(describeLine({ itemId: "nope" }), null);
 
 const today = timeSlots(0, now);
 assert.equal(today[0], "09:30"); // 9:00 + 20 min lead, next 15-min slot
-assert.equal(today.at(-1), "19:45");
+assert.equal(today.at(-1), "21:45");
 assert.equal(timeSlots(1, now)[0], "07:00");
 assert.equal(fmtTime("13:05"), "1:05 PM");
 assert.equal(fmtTime("00:30"), "12:30 AM");
@@ -25,7 +25,7 @@ const ok = {
     { itemId: "ramen", choices: ["Spicy", "Add cheese slice"], qty: 2 },
     { itemId: "coffee-latte", choices: [], qty: 1 },
   ],
-  mode: "pickup", day: 0, time: "10:00", name: "Ana Cruz", email: "ana@x.ph", phone: "0917 123 4567",
+  mode: "pickup", day: 0, time: "10:00", name: "Ana Cruz", email: "ana@x.ph", phone: "0917 123 4567", payment: "gcash",
 };
 const r = checkOrder(ok, now);
 assert.equal(r.total, (140 * 2 + 130) * 100);
@@ -34,7 +34,18 @@ assert.match(checkOrder({ ...ok, lines: [] }, now).error, /empty/);
 assert.match(checkOrder({ ...ok, time: "09:00" }, now).error, /time/);
 assert.match(checkOrder({ ...ok, lines: [{ itemId: "ramen", choices: ["Spicy", "No cheese"], qty: 0 }] }, now).error, /Up to/);
 assert.match(checkOrder({ ...ok, lines: [{ itemId: "ramen", choices: [], qty: 1 }] }, now).error, /menu/);
-assert.match(checkOrder({ ...ok, mode: "delivery" }, now).error, /pickup/);
+assert.match(checkOrder({ ...ok, mode: "drone" }, now).error, /pickup/);
+// delivery: a pin inside the Moalboal radius and an address for the rider
+const near = { ...ok, mode: "delivery", lat: 9.985907, lng: 123.368993, address: "Blue gate beside the sari-sari store" }; // White Beach
+assert.deepEqual(checkOrder(near, now).order.delivery, { lat: 9.985907, lng: 123.368993, address: near.address });
+assert.match(checkOrder({ ...near, lat: undefined }, now).error, /pin/);
+assert.match(checkOrder({ ...near, lat: 10.3157, lng: 123.8854 }, now).error, /Moalboal/); // Cebu City
+assert.match(checkOrder({ ...near, address: "" }, now).error, /rider/);
+assert.equal(DELIVERY.radiusKm, 8);
+// payment: one of the three; email is optional but must look right if given
+assert.match(checkOrder({ ...ok, payment: "paymongo" }, now).error, /pay/);
+assert.equal(checkOrder({ ...ok, payment: "cash", email: "" }, now).error, undefined);
+assert.match(checkOrder({ ...ok, email: "nope" }, now).error, /email/);
 // a price sent by the browser is ignored; the menu price is charged
 assert.equal(checkOrder({ ...ok, lines: [{ itemId: "coffee-latte", choices: [], price: 1, qty: 1 }] }, now).total, 13000);
 // the earliest slot picked 5 min ago is still accepted (grace), one from 30 min ago is not
@@ -43,7 +54,9 @@ assert.match(checkOrder({ ...ok, time: "09:30" }, now + 30 * 60e3).error, /time/
 // stale picks roll forward: past slot -> next one; after closing -> same time tomorrow
 assert.deepEqual([liveSlot(0, "09:30", now).time, liveSlot(0, "07:00", now).time], ["09:30", "09:30"]);
 const late = Date.parse("2026-11-02T13:00:00Z"); // 9 PM Manila
-assert.deepEqual([liveSlot(0, "19:45", late).day, liveSlot(0, "19:45", late).time], [1, "19:45"]);
+assert.deepEqual([liveSlot(0, "19:45", late).day, liveSlot(0, "19:45", late).time], [0, "21:30"]); // 9 PM + 20 min lead
+const later = Date.parse("2026-11-02T14:00:00Z"); // 10 PM Manila: closed, tomorrow
+assert.deepEqual([liveSlot(0, "21:45", later).day, liveSlot(0, "21:45", later).time], [1, "21:45"]);
 // one plate item with a required ulam pick
 assert.equal(describeLine({ itemId: "filipino-plate", choices: ["Tocino"] }).label, "Filipino Comfort Plate (Tocino)");
 // Crispy Pata needs 45 min: 9:30 is too soon for it, 9:45 is fine (9:00 + 45)
@@ -63,7 +76,15 @@ setLiveMenu([
   { code: "FP02", price: 200, active: true },
   { code: "CC03", price: 120, active: true },
   { code: "AD02", price: 25, active: true },
+  { code: "NW04", name: "Island Salad (renamed)", price: 249, active: true },
+  { code: "NW02", name: "Crispy Pata (ala carte)", price: 665, active: true },
 ]);
+// names follow the dashboard, except dishes whose choices are their own products
+assert.equal(nameOf(findItem("vietnamese-salad")), "Island Salad (renamed)");
+assert.equal(describeLine({ itemId: "vietnamese-salad", choices: [] }).label, "Island Salad (renamed)");
+assert.equal(nameOf(findItem("crispy-pata")), "Crispy Pata");
+assert.equal(nameOf(findItem("filipino-plate")), "Filipino Comfort Plate");
+assert.equal(nameOf(findItem("coffee-latte")), findItem("coffee-latte").name); // no name sent: menu.js
 assert.equal(describeLine({ itemId: "coffee-latte", choices: [] }).unit, 140);
 assert.equal(describeLine({ itemId: "filipino-plate", choices: ["Corned Beef"] }), null);
 assert.deepEqual(defaultChoices(findItem("filipino-plate")), ["Tocino"]);

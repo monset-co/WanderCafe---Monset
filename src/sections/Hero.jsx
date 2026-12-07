@@ -3,6 +3,8 @@ import Flight from "../components/Flight";
 import { Photo } from "../components/ui";
 import { Link } from "../lib/router";
 import { LOCATION, PHOTOS } from "../data/place";
+import { HOURS } from "../data/menu";
+import { fmtTime } from "../lib/order";
 
 const ease = [0.23, 1, 0.32, 1];
 const up = (delay) => ({
@@ -32,15 +34,18 @@ export default function Hero({ ready }) {
               A little cafe with rooms, just up the road from White Beach. Stay the night, wake up to breakfast,
               and let the day go slow.
             </motion.p>
+            <motion.p {...up(0.42)} className="mt-3 text-sm font-semibold text-espresso/70">
+              Open daily {fmtTime(HOURS.open)} – {fmtTime(HOURS.close)} · Pickup, dine-in or delivery around Moalboal
+            </motion.p>
             <motion.div {...up(0.5)} className="mt-9 flex flex-wrap gap-3">
-              <Link to="/stay" className="rounded-full bg-teal-deep px-6 py-3.5 font-bold text-cream transition-transform duration-150 ease-out active:scale-[0.97]">
-                Book a stay
+              <Link to="/menu" className="rounded-full bg-teal-deep px-6 py-3.5 font-bold text-cream transition-transform duration-150 ease-out active:scale-[0.97]">
+                See the menu &amp; order
               </Link>
               <Link
-                to="/order"
+                to="/#location"
                 className="rounded-full border-2 border-teal-deep px-6 py-3 font-bold text-teal-deep transition-[background-color,transform] duration-150 ease-out hover:bg-tiffany/40 active:scale-[0.97]"
               >
-                Order ahead
+                Find us
               </Link>
             </motion.div>
           </div>
@@ -51,13 +56,13 @@ export default function Hero({ ready }) {
           {ready && (
             <>
               <Frame d={0.3} className="top-0 right-0 h-[70%] w-[68%] rounded-t-full rounded-b-[2rem]">
-                <Photo photo={PHOTOS.cafe} tone="teal" className="h-full w-full rounded-t-full rounded-b-[2rem]" />
+                <Photo eager photo={PHOTOS.cafe} tone="teal" className="h-full w-full rounded-t-full rounded-b-[2rem]" />
               </Frame>
               <Frame d={0.45} className="bottom-0 left-0 h-[52%] w-[54%] rounded-[2rem]">
-                <Photo photo={PHOTOS.room} tone="tiffany" className="h-full w-full rounded-[2rem]" />
+                <Photo eager photo={PHOTOS.room} tone="tiffany" className="h-full w-full rounded-[2rem]" />
               </Frame>
               <Frame d={0.6} className="right-[6%] bottom-[4%] size-[30%] rounded-full">
-                <Photo photo={PHOTOS.morning} tone="parchment" small className="h-full w-full rounded-full" />
+                <Photo eager photo={PHOTOS.morning} tone="parchment" small className="h-full w-full rounded-full" />
               </Frame>
             </>
           )}

@@ -9,8 +9,8 @@
 // img: a photo in public/food/<img>.webp (cut from the posters by scripts/crop.mjs).
 // short: the category's name on the sticky chip bar.
 
-// PLACEHOLDER HOURS: confirm with the owner. Online orders can be picked up between these times.
-export const HOURS = { open: "07:00", close: "20:00", leadMinutes: 20, stepMinutes: 15 };
+// Opening hours, 7 AM to 10 PM. Online orders are ready (or delivered) between these times.
+export const HOURS = { open: "07:00", close: "22:00", leadMinutes: 20, stepMinutes: 15 };
 
 const pick = (name, ...labels) => ({ name, choices: labels.map((l) => (typeof l === "string" ? { label: l } : l)) });
 
@@ -27,7 +27,7 @@ export const FOOD = [
       { id: "crispy-pata", code: "NW02", name: "Crispy Pata", price: 665, img: "crispy-pata", leadMinutes: 45,
         desc: "Crispy on the outside, tender on the inside. Takes 35 to 45 minutes to cook. The group meal adds 3 rice, 2 daikon salad and 1 liter orange juice.",
         options: [pick("Serving", "Ala carte", { label: "Group meal, good for 3 to 4", code: "NW03", price: 134 })] },
-      { id: "vietnamese-salad", code: "NW04", name: "Vietnamese Salad", price: 249, img: "viet-salad", desc: "Fresh herbs, crisp vegetables, golden tofu and torikatsu." },
+      { id: "vietnamese-salad", code: "NW04", name: "Fresh Island Salad", price: 249, img: "viet-salad", desc: "Fresh herbs, crisp vegetables, golden tofu and torikatsu." },
       { id: "crispy-lumpia", code: "NW05", name: "Crispy Lumpia", price: 129, img: "lumpia", desc: "Golden fried rolls with savory filling." },
     ],
   },
