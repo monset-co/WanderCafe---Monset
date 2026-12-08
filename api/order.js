@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { checkOrder, fmtTime, MODES, PAYMENTS, setLiveMenu } from "../src/lib/order.js";
+import { checkOrder, deliveryKm, fmtTime, MODES, PAYMENTS, setLiveMenu } from "../src/lib/order.js";
 import { db, hasDb, json, loadMenu, upload } from "./_db.js";
 
 // POST /api/order  (multipart form: `order` = the cart and form as JSON, `proof` = receipt screenshot)
@@ -52,7 +52,11 @@ export async function POST(request) {
       payment_method: o.payment, proof_path: proofPath, proof_token: token,
       delivery_lat: d?.lat ?? null, delivery_lng: d?.lng ?? null, delivery_address: d?.address ?? null,
       // the dashboard's record_web_order turns these POS codes into a register sale on the order board
-      items: lines.map((l) => ({ code: l.code, label: l.label, unit: l.unit, qty: l.qty, extras: l.extras })),
+      // (the delivery fee is a product too, so the sale's total matches what the guest pays)
+      items: [
+        ...lines.map((l) => ({ code: l.code, label: l.label, unit: l.unit, qty: l.qty, extras: l.extras })),
+        ...(d ? [{ code: d.fee.code, label: d.fee.label, unit: d.fee.amount, qty: 1, extras: [] }] : []),
+      ],
     },
   });
   if (!saved.ok) return json({ error: "We couldn't save your order. Please try again." }, 500);
@@ -62,6 +66,7 @@ export async function POST(request) {
   const extra = [
     token && `Receipt: ${site}/api/proof?t=${token}`,
     d && `DELIVER TO: ${d.address}`,
+    d && `Fee ₱${d.fee.amount} (${deliveryKm(d).toFixed(1)} km)`,
     d && `Pin: https://maps.google.com/?q=${d.lat.toFixed(6)},${d.lng.toFixed(6)}`,
   ].filter(Boolean).join(" · ");
   const r = await db("rpc/record_web_order", {

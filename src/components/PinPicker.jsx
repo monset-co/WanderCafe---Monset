@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LOCATION } from "../data/place";
-import { DELIVERY, deliveryKm, inDeliveryArea } from "../lib/order";
+import { DELIVERY, deliveryFee, deliveryKm, inDeliveryArea } from "../lib/order";
+import { peso } from "../lib/booking";
 
 // Delivery pin: the guest's EXACT spot, so the rider finds the door. "Use my exact location" (GPS),
 // then drag the pin or tap the map to fine-tune; Satellite shows rooftops. Leaflet + OpenStreetMap,
@@ -104,6 +105,7 @@ export default function PinPicker({ value, onChange }) {
 
   const ok = value && inDeliveryArea(value);
   const km = value && deliveryKm(value);
+  const fee = ok && deliveryFee(value);
 
   return (
     <div className="mt-4 rounded-2xl border-2 border-teal-deep/25 bg-white p-3">
@@ -139,7 +141,7 @@ export default function PinPicker({ value, onChange }) {
         {!value && !gpsError && <p className="text-espresso/70">No pin yet.</p>}
         {value && ok && (
           <p className="text-teal-deep">
-            ✓ Pin set, {km.toFixed(1)} km from Wander
+            ✓ Pin set, {km.toFixed(1)} km from Wander · {peso(fee.amount * 100)} delivery
             {value.acc ? <span className="font-normal text-espresso/70"> · GPS accurate to about {value.acc} m{value.acc > 50 ? ", so please check the pin" : ""}</span> : null}
           </p>
         )}

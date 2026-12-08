@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { addToCart, cartSummary, clearCart, setQty, useCart } from "../lib/cart";
 import { peso } from "../lib/booking";
-import { checkOrder, choiceOn, choicePrice, defaultChoices, DELIVERY, describeLine, fmtTime, inDeliveryArea, itemLine, leadFor, liveSlot, MAX_QTY, MODES, nameOf, PAYMENTS, photoOf, timeSlots } from "../lib/order";
+import { checkOrder, choiceOn, choicePrice, defaultChoices, DELIVERY, deliveryFee, describeLine, fmtTime, inDeliveryArea, itemLine, leadFor, liveSlot, MAX_QTY, MODES, nameOf, PAYMENTS, photoOf, tierFee, timeSlots } from "../lib/order";
 import { HOURS } from "../data/menu";
 import PayButton, { field, label, placeOrder, Req, useSending } from "./PayButton";
 import PinPicker from "./PinPicker";
@@ -239,6 +239,9 @@ export function CartDrawer({ open, onClose }) {
   const slow = lines.map((l) => describeLine(l)?.item).find((i) => i?.leadMinutes);
   const delivery = form.mode === "delivery";
   const needsProof = !!PAYMENTS[form.payment]?.proof;
+  // delivery: the fee for the pin (null until there's a pin in the area); what the guest pays in all
+  const fee = delivery ? deliveryFee(pin) : null;
+  const grand = total + (fee?.amount ?? 0) * 100;
 
   const whenText = slot.time && `${slot.day === 0 ? "today" : "tomorrow"} at ${fmtTime(slot.time)}`;
 
@@ -364,6 +367,9 @@ export function CartDrawer({ open, onClose }) {
                 <div id="pin-picker" className="scroll-mt-20">
                   <p className="mt-4 text-sm text-espresso/80">
                     <strong>Delivery around Moalboal only</strong> (within {DELIVERY.radiusKm} km of the cafe). Put the pin on your exact spot so the rider finds you.
+                    <span className="mt-1 block text-espresso/70">
+                      Delivery fee: {DELIVERY.tiers.map((t) => `${peso(tierFee(t) * 100)} ${t.label}`).join(" · ")}.
+                    </span>
                   </p>
                   <PinPicker value={pin} onChange={(p) => (setError(""), setPin(p))} />
                   <div className="mt-4">
@@ -431,8 +437,12 @@ export function CartDrawer({ open, onClose }) {
               <Step n={4} missing={tried && missing.pay}>Payment</Step>
               <div className="rounded-2xl bg-white p-4 text-center ring-1 ring-espresso/10">
                 <p className="text-xs font-bold tracking-wider text-espresso/60 uppercase">Amount to pay</p>
-                <p className="mt-1 font-display text-4xl font-semibold text-teal-deep tabular-nums">{peso(total)}</p>
-                {delivery && <p className="mt-1 text-xs text-espresso/60">Delivery fee, if any, is settled with the rider.</p>}
+                <p className="mt-1 font-display text-4xl font-semibold text-teal-deep tabular-nums">{peso(grand)}</p>
+                {delivery && (
+                  <p className="mt-1 text-xs text-espresso/60">
+                    {fee ? `Includes ${peso(fee.amount * 100)} ${fee.label.toLowerCase()}.` : "Plus the delivery fee, once your pin is on the map."}
+                  </p>
+                )}
               </div>
               <fieldset className="mt-4">
                 <legend className={label}><Req>How will you pay?</Req></legend>
@@ -453,7 +463,7 @@ export function CartDrawer({ open, onClose }) {
               {form.payment === "gcash" && (
                 <div className="mt-4 rounded-2xl bg-white p-4 ring-1 ring-espresso/10">
                   <p className="text-center text-sm">
-                    Send exactly <strong className="text-lg text-teal-deep tabular-nums">{peso(total)}</strong> by GCash to
+                    Send exactly <strong className="text-lg text-teal-deep tabular-nums">{peso(grand)}</strong> by GCash to
                   </p>
                   <dl className="mt-3 grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 text-sm">
                     <dt className="text-espresso/60">GCash number</dt>
@@ -467,7 +477,7 @@ export function CartDrawer({ open, onClose }) {
               {form.payment === "bank_transfer" && (
                 <div className="mt-4 rounded-2xl bg-white p-4 ring-1 ring-espresso/10">
                   <p className="text-center text-sm">
-                    Send exactly <strong className="text-lg text-teal-deep tabular-nums">{peso(total)}</strong> by scanning this QR
+                    Send exactly <strong className="text-lg text-teal-deep tabular-nums">{peso(grand)}</strong> by scanning this QR
                   </p>
                   <img
                     src="/landbank-qr.jpg"
@@ -492,7 +502,7 @@ export function CartDrawer({ open, onClose }) {
               )}
               {form.payment === "cash" && (
                 <p className="mt-4 rounded-2xl bg-white p-4 text-sm ring-1 ring-espresso/10">
-                  Pay <strong className="tabular-nums">{peso(total)}</strong> in cash{" "}
+                  Pay <strong className="tabular-nums">{peso(grand)}</strong> in cash{" "}
                   {{ pickup: "when you pick up your order", "dine-in": "at the table", delivery: "to the rider" }[form.mode]}.
                   {delivery && " Exact change helps!"}
                 </p>
@@ -505,12 +515,12 @@ export function CartDrawer({ open, onClose }) {
 
             <footer className="sticky bottom-0 z-[600] mt-auto border-t border-espresso/10 bg-cream px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
               <div className="mb-2 flex justify-between text-lg font-bold text-teal-deep">
-                <span>Total · {count} item{count === 1 ? "" : "s"}</span>
-                <span className="tabular-nums">{peso(total)}</span>
+                <span>Total · {count} item{count === 1 ? "" : "s"}{fee ? " + delivery" : ""}</span>
+                <span className="tabular-nums">{peso(grand)}</span>
               </div>
               <p role="alert" className="mb-2 min-h-5 text-sm font-semibold text-[#a3402a]">{error}</p>
               <PayButton sending={sending} note={form.payment ? `${form.payment === "cash" ? CASH[form.mode] : PAYMENTS[form.payment].label} · ${MODES[form.mode]} ${whenText}` : "Choose how you'll pay in step 4"}>
-                Place order · {peso(total)}
+                Place order · {peso(grand)}
               </PayButton>
             </footer>
           </>

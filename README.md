@@ -31,7 +31,7 @@ npm run check                # money, validation and webhook-signature checks
 ## Where things live
 
 - `src/data/menu.js`: the menu, POS codes, item options, opening hours (7 AM to 10 PM)
-- `src/lib/order.js`: pricing (live Inventory prices), validation, time slots, payment methods, the delivery radius (`DELIVERY.radiusKm`, **placeholder 8 km**, no fee); shared by the page and the server
+- `src/lib/order.js`: pricing (live Inventory prices), validation, time slots, payment methods, delivery (`DELIVERY`: up to 5 km in a straight line from the cafe; fee ₱40 up to 1 km, ₱55 up to 3 km, ₱80 up to 5 km / town proper, added to the order total and rung up as the dashboard's DL01–DL03 products, whose Inventory prices the site follows); shared by the page and the server
 - `src/components/Cart.jsx`: the order sheet (items, how & when, details, payment); `PinPicker.jsx`: the delivery map (Leaflet + OpenStreetMap / Esri satellite, GPS)
 - `api/menu.js`: today's prices and what's on, from Inventory
 - `api/order.js`: re-prices the order, stores the receipt, puts it on the order board
@@ -42,7 +42,7 @@ npm run check                # money, validation and webhook-signature checks
 
 ## Go live (Cloudflare)
 
-1. **Inventory:** in the dashboard's Supabase › SQL Editor, run `supabase/dashboard-new-items.sql` once (the What's New items).
+1. **Inventory:** in the dashboard's Supabase › SQL Editor, run `supabase/dashboard-new-items.sql` once (the What's New items), and the dashboard's `supabase/migrations/20261209000000_delivery_fees.sql` (the delivery fee products DL01–DL03).
 2. **Worker:** `npx wrangler login`, then `npm run deploy`. Or connect the GitHub repo in Cloudflare › Workers & Pages (build command `npm run build`, deploy command `npx wrangler deploy`).
 3. **Secrets:** Cloudflare › Workers › wandercafe-monset › Settings › Variables and Secrets: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (same as the dashboard Worker's), and `SITE_URL` once the domain is set (receipt links use it). PayMongo keys only once online payment is back.
 4. **Domain:** Settings › Domains & Routes › add the custom domain.
@@ -54,5 +54,5 @@ npm run check                # money, validation and webhook-signature checks
    ```
    Put the returned `secret_key` in `PAYMONGO_WEBHOOK_SECRET`. Test and live mode need separate webhooks.
 6. **Order notifications:** in Supabase › Database › Webhooks, add an **Update** webhook on table `orders`, HTTP POST to `https://dashboard.wanderbyfleur.com/api/notify` with header `x-webhook-secret: <the dashboard's WEBHOOK_SECRET>`.
-7. **Test:** order a coffee for today with cash, then one by GCash with a screenshot. Both should appear on the dashboard's order board as *Website*, with the payment note.
-8. Before launch: the bank details in `Cart.jsx`, and the delivery radius in `order.js`.
+7. **Test:** order a coffee for today with cash, then one by GCash with a screenshot. Both should appear on the dashboard's order board as *Website*, with the payment note. Then a delivery: its sale should have the *Delivery fee* line and the same total as the website.
+8. Before launch: the bank details in `Cart.jsx`, and the delivery distances and fees in `order.js` (`DELIVERY`).
