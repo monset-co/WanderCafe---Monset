@@ -1,6 +1,6 @@
 // Run with `npm run check`. Fails loudly if order pricing or validation breaks.
 import assert from "node:assert/strict";
-import { checkOrder, DELIVERY, nameOf, defaultChoices, describeLine, findItem, fmtTime, liveSlot, setLiveMenu, timeSlots } from "./order.js";
+import { checkOrder, DELIVERY, deliveryFee, nameOf, defaultChoices, describeLine, findItem, fmtTime, liveSlot, setLiveMenu, timeSlots } from "./order.js";
 
 // 9:00 AM in Manila
 const now = Date.parse("2026-11-02T01:00:00Z");
@@ -37,11 +37,21 @@ assert.match(checkOrder({ ...ok, lines: [{ itemId: "ramen", choices: [], qty: 1 
 assert.match(checkOrder({ ...ok, mode: "drone" }, now).error, /pickup/);
 // delivery: a pin inside the Moalboal radius and an address for the rider
 const near = { ...ok, mode: "delivery", lat: 9.985907, lng: 123.368993, address: "Blue gate beside the sari-sari store" }; // White Beach
-assert.deepEqual(checkOrder(near, now).order.delivery, { lat: 9.985907, lng: 123.368993, address: near.address });
+assert.deepEqual(checkOrder(near, now).order.delivery, {
+  lat: 9.985907, lng: 123.368993, address: near.address, fee: { code: "DL02", label: "Delivery fee (1–3 km)", amount: 55 },
+}); // White Beach is about 1.4 km away
+assert.equal(checkOrder(near, now).total, (140 * 2 + 130 + 55) * 100); // the fee is in the total
+// fee tiers by straight-line distance: up to 1 km 40, up to 3 km 55, up to 5 km 80, past 5 km no delivery
+const at = (km) => ({ lat: 9.9762108 + km / 111.2, lng: 123.3766666 }); // due north of the cafe
+assert.deepEqual([0.5, 1.5, 2.9, 3.5, 4.9].map((km) => deliveryFee(at(km)).amount), [40, 55, 55, 80, 80]);
+assert.equal(deliveryFee(at(5.2)), null);
+assert.match(checkOrder({ ...near, ...at(5.2) }, now).error, /Moalboal/);
+assert.equal(checkOrder({ ...near, ...at(0.5) }, now).total, (140 * 2 + 130 + 40) * 100);
+assert.equal(checkOrder(ok, now).total, (140 * 2 + 130) * 100); // pickup: no fee
 assert.match(checkOrder({ ...near, lat: undefined }, now).error, /pin/);
 assert.match(checkOrder({ ...near, lat: 10.3157, lng: 123.8854 }, now).error, /Moalboal/); // Cebu City
 assert.match(checkOrder({ ...near, address: "" }, now).error, /rider/);
-assert.equal(DELIVERY.radiusKm, 8);
+assert.equal(DELIVERY.radiusKm, 5);
 // payment: one of the three; email is optional but must look right if given
 assert.match(checkOrder({ ...ok, payment: "paymongo" }, now).error, /pay/);
 assert.equal(checkOrder({ ...ok, payment: "cash", email: "" }, now).error, undefined);
@@ -92,3 +102,6 @@ assert.equal(describeLine({ itemId: "ramen", choices: ["Spicy", "Add cheese slic
 assert.equal(describeLine({ itemId: "coffee-espresso", choices: [] }), null); // not in Inventory
 assert.equal(checkOrder({ ...ok, lines: [{ itemId: "coffee-latte", choices: [], qty: 2 }] }, now).total, 28000);
 console.log("order checks passed");
+// a delivery fee changed in Inventory is the one charged; a fee product not loaded yet keeps its default
+setLiveMenu([{ code: "DL02", price: 60, active: true }]);
+assert.deepEqual([deliveryFee(at(2)).amount, deliveryFee(at(4)).amount], [60, 80]);

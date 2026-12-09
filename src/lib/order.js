@@ -12,9 +12,18 @@ export const findItem = (id) => ITEMS.get(id);
 
 export const MAX_QTY = 20;
 
-// Delivery: Moalboal only, to the guest's exact map pin. PLACEHOLDER radius (straight line from the cafe),
-// no delivery fee for now. Confirm both with the owner.
-export const DELIVERY = { radiusKm: 8 };
+// Delivery: Moalboal only, to the guest's exact map pin, up to 5 km in a straight line from the cafe.
+// The fee goes by that distance: the first tier the pin falls within. Each tier is a product in the
+// dashboard's Inventory (DL01-DL03), so the fee is rung up with the order and its price can be changed
+// there; `fee` is the fallback until the live prices load.
+export const DELIVERY = {
+  radiusKm: 5,
+  tiers: [
+    { upToKm: 1, code: "DL01", fee: 40, label: "up to 1 km" },
+    { upToKm: 3, code: "DL02", fee: 55, label: "1–3 km" },
+    { upToKm: 5, code: "DL03", fee: 80, label: "town proper" },
+  ],
+};
 export const deliveryKm = (pin) => kmFrom(LOCATION, pin);
 export const inDeliveryArea = (pin) =>
   Number.isFinite(pin?.lat) && Number.isFinite(pin?.lng) && deliveryKm(pin) <= DELIVERY.radiusKm;
@@ -39,6 +48,16 @@ const onMenu = (code) => !code || !live || live.get(code)?.active === true;
 const priceOf = (code, fallback) => live?.get(code)?.price ?? fallback;
 
 export const choiceOn = (c) => onMenu(c.code ?? c.extra);
+
+// A tier's fee in pesos (live Inventory price once loaded).
+export const tierFee = (t) => priceOf(t.code, t.fee);
+// The delivery fee for a pin: { code, label, amount } (amount in pesos), or null outside the area.
+export function deliveryFee(pin) {
+  if (!inDeliveryArea(pin)) return null;
+  const km = deliveryKm(pin);
+  const t = DELIVERY.tiers.find((t) => km <= t.upToKm);
+  return t && { code: t.code, label: `Delivery fee (${t.label})`, amount: tierFee(t) };
+}
 
 // The name the dashboard's Inventory gives the item's product (rename it there and the site follows),
 // else menu.js's. Items whose choices are separate products (the Filipino plate's ulam, Crispy Pata's
@@ -133,7 +152,8 @@ export const fmtTime = (hhmm) => {
   return `${h}:${String(m % 60).padStart(2, "0")} ${m < 720 ? "AM" : "PM"}`;
 };
 
-// Validates an order request. Returns { error } or { lines, order, total } (total in centavos).
+// Validates an order request. Returns { error } or { lines, order, total } (total in centavos, with
+// the delivery fee; order.delivery.fee is { code, label, amount } for delivery).
 export function checkOrder(input, now = Date.now()) {
   const o = input ?? {};
   if (!Array.isArray(o.lines) || o.lines.length === 0) return { error: "Your order is empty." };
@@ -159,7 +179,7 @@ export function checkOrder(input, now = Date.now()) {
     if (!inDeliveryArea(pin)) return { error: `Sorry, we only deliver around Moalboal (within ${DELIVERY.radiusKm} km of the cafe).` };
     const address = String(o.address ?? "").trim();
     if (address.length < 5 || address.length > 200) return { error: "Tell the rider your house, street or a landmark." };
-    delivery = { ...pin, address };
+    delivery = { ...pin, address, fee: deliveryFee(pin) };
   }
 
   const name = String(o.name ?? "").trim();
@@ -172,7 +192,8 @@ export function checkOrder(input, now = Date.now()) {
   if (notes.length > 200) return { error: "Keep notes under 200 characters." };
   if (!PAYMENTS[o.payment]) return { error: "Choose how you'll pay." };
 
-  const total = lines.reduce((sum, l) => sum + l.unit * l.qty, 0) * 100;
+  // items, plus the delivery fee (kept out of `lines`: it isn't food for the kitchen's lead time)
+  const total = (lines.reduce((sum, l) => sum + l.unit * l.qty, 0) + (delivery?.fee.amount ?? 0)) * 100;
   const date = addDays(todayPH(now), o.day);
   return { lines, order: { mode: o.mode, date, time: o.time, name, email, phone, notes, payment: o.payment, delivery }, total };
 }
