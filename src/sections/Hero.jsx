@@ -51,7 +51,7 @@ export default function Hero({ ready }) {
           </div>
         )}
 
-        {/* breakfast, the rooms and a coffee */}
+        {/* breakfast, a plate and a coffee */}
         <div className="relative mx-auto aspect-[5/6] w-full max-w-[28rem]">
           {ready && (
             <>
@@ -59,7 +59,7 @@ export default function Hero({ ready }) {
                 <Photo eager photo={PHOTOS.breakfast} tone="teal" className="h-full w-full rounded-t-full rounded-b-[2rem]" />
               </Frame>
               <Frame d={0.45} className="bottom-0 left-0 h-[52%] w-[54%] rounded-[2rem]">
-                <Photo eager photo={PHOTOS.rooms} tone="tiffany" className="h-full w-full rounded-[2rem]" />
+                <Photo eager photo={PHOTOS.chicken} tone="tiffany" className="h-full w-full rounded-[2rem]" />
               </Frame>
               <Frame d={0.6} className="right-[6%] bottom-[4%] size-[30%] rounded-full">
                 <Photo eager photo={PHOTOS.coffee} tone="parchment" small className="h-full w-full rounded-full" />

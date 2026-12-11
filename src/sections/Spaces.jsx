@@ -39,7 +39,7 @@ export default function Spaces() {
           <Photo photo={PHOTOS.burger} tone="parchment" className="size-full min-h-0 rounded-[1.5rem] md:col-span-2" />
           <Photo photo={PHOTOS.beds} tone="tiffany" className="size-full min-h-0 row-span-2 rounded-[1.5rem]" />
           <Photo photo={PHOTOS.sandwich} tone="parchment" className="size-full min-h-0 rounded-[1.5rem]" />
-          <Photo photo={PHOTOS.coffee} tone="tiffany" className="size-full min-h-0 col-span-2 rounded-[1.5rem] md:col-span-1" />
+          <Photo photo={PHOTOS.bar} tone="tiffany" className="size-full min-h-0 col-span-2 rounded-[1.5rem] md:col-span-1" />
         </motion.div>
       </div>
     </section>
