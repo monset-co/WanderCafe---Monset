@@ -51,18 +51,18 @@ export default function Hero({ ready }) {
           </div>
         )}
 
-        {/* the place, not the plates: cafe + room + a quiet morning */}
+        {/* breakfast, the rooms and a coffee */}
         <div className="relative mx-auto aspect-[5/6] w-full max-w-[28rem]">
           {ready && (
             <>
               <Frame d={0.3} className="top-0 right-0 h-[70%] w-[68%] rounded-t-full rounded-b-[2rem]">
-                <Photo eager photo={PHOTOS.cafe} tone="teal" className="h-full w-full rounded-t-full rounded-b-[2rem]" />
+                <Photo eager photo={PHOTOS.breakfast} tone="teal" className="h-full w-full rounded-t-full rounded-b-[2rem]" />
               </Frame>
               <Frame d={0.45} className="bottom-0 left-0 h-[52%] w-[54%] rounded-[2rem]">
-                <Photo eager photo={PHOTOS.room} tone="tiffany" className="h-full w-full rounded-[2rem]" />
+                <Photo eager photo={PHOTOS.rooms} tone="tiffany" className="h-full w-full rounded-[2rem]" />
               </Frame>
               <Frame d={0.6} className="right-[6%] bottom-[4%] size-[30%] rounded-full">
-                <Photo eager photo={PHOTOS.morning} tone="parchment" small className="h-full w-full rounded-full" />
+                <Photo eager photo={PHOTOS.coffee} tone="parchment" small className="h-full w-full rounded-full" />
               </Frame>
             </>
           )}

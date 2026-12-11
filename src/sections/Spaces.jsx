@@ -20,14 +20,14 @@ export default function Spaces() {
             eyebrow="The Cafe"
             title="Pull up a chair."
             body="Coffee, all-day breakfast, Filipino comfort plates and halo-halo. Order ahead online for pickup, dine-in or delivery around Moalboal."
-            photo={<Photo photo={PHOTOS.seating} tone="tiffany" className="aspect-[4/3] w-full rounded-[2rem]" />}
+            photo={<Photo photo={PHOTOS.cafe} tone="tiffany" className="aspect-[4/3] w-full rounded-[2rem]" />}
             cta={["/menu", "See the menu & order"]}
           />
           <Feature
             eyebrow="The B&B"
             title="Stay a while."
             body={`Rooms with breakfast at the cafe, from ${peso(from * 100)} a night. Online booking is coming soon; for now, drop by or message us for dates.`}
-            photo={<Photo photo={PHOTOS.room} tone="teal" className="aspect-[4/3] w-full rounded-[2rem]" />}
+            photo={<Photo photo={PHOTOS.rooms} tone="teal" className="aspect-[4/3] w-full rounded-[2rem]" />}
             cta={["/#location", "Find us"]}
             offset
           />
@@ -35,11 +35,11 @@ export default function Spaces() {
 
         {/* a look around */}
         <motion.div {...reveal} className="mt-24 grid auto-rows-[9rem] grid-cols-2 gap-4 sm:auto-rows-[11rem] md:grid-cols-4">
-          <Photo photo={PHOTOS.counter} tone="teal" className="size-full min-h-0 row-span-2 rounded-[1.5rem]" />
-          <Photo photo={PHOTOS.breakfast} tone="parchment" className="size-full min-h-0 rounded-[1.5rem] md:col-span-2" />
-          <Photo photo={PHOTOS.outside} tone="tiffany" className="size-full min-h-0 row-span-2 rounded-[1.5rem]" />
-          <Photo photo={PHOTOS.takeaway} tone="parchment" className="size-full min-h-0 rounded-[1.5rem]" />
-          <Photo photo={PHOTOS.morning} tone="tiffany" className="size-full min-h-0 col-span-2 rounded-[1.5rem] md:col-span-1" />
+          <Photo photo={PHOTOS.salad} tone="teal" className="size-full min-h-0 row-span-2 rounded-[1.5rem]" />
+          <Photo photo={PHOTOS.burger} tone="parchment" className="size-full min-h-0 rounded-[1.5rem] md:col-span-2" />
+          <Photo photo={PHOTOS.beds} tone="tiffany" className="size-full min-h-0 row-span-2 rounded-[1.5rem]" />
+          <Photo photo={PHOTOS.sandwich} tone="parchment" className="size-full min-h-0 rounded-[1.5rem]" />
+          <Photo photo={PHOTOS.coffee} tone="tiffany" className="size-full min-h-0 col-span-2 rounded-[1.5rem] md:col-span-1" />
         </motion.div>
       </div>
     </section>
