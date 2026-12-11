@@ -9,7 +9,7 @@ export const PHOTOS = {
   breakfast: { src: "/place/food-3.webp", label: "Breakfast with eggs, sausage, beans and toast, and a coffee" },
   rooms: { src: "/place/rooms.webp", label: "The B&B rooms, with a garden table out front" },
   coffee: { src: "/place/coffee.webp", label: "A latte and a cookie", pos: "center 70%" },
-  cafe: { src: "/place/place-2.webp", label: "The Wander storefront, with its coffee, brunch and stay sign", pos: "center 70%" },
+  cafe: { src: "/place/place-2.webp", label: "The Wander storefront, with its coffee, brunch and stay sign", pos: "center 60%" },
   chicken: { src: "/place/food-4.webp", label: "Sesame-glazed chicken, with the cafe behind" },
   bar: { src: "/place/place-1.webp", label: "The coffee bar, with plants and pour-over gear" },
   salad: { src: "/place/food-1.webp", label: "Salad, noodles and a crispy cutlet" },

@@ -20,7 +20,7 @@ export default function Spaces() {
             eyebrow="The Cafe"
             title="Pull up a chair."
             body="Coffee, all-day breakfast, Filipino comfort plates and halo-halo. Order ahead online for pickup, dine-in or delivery around Moalboal."
-            photo={<Photo photo={PHOTOS.cafe} tone="tiffany" className="aspect-[4/3] w-full rounded-[2rem]" />}
+            photo={<Photo photo={PHOTOS.chicken} tone="tiffany" className="aspect-[4/3] w-full rounded-[2rem]" />}
             cta={["/menu", "See the menu & order"]}
           />
           <Feature
@@ -39,7 +39,7 @@ export default function Spaces() {
           <Photo photo={PHOTOS.burger} tone="parchment" className="size-full min-h-0 rounded-[1.5rem] md:col-span-2" />
           <Photo photo={PHOTOS.beds} tone="tiffany" className="size-full min-h-0 row-span-2 rounded-[1.5rem]" />
           <Photo photo={PHOTOS.sandwich} tone="parchment" className="size-full min-h-0 rounded-[1.5rem]" />
-          <Photo photo={PHOTOS.bar} tone="tiffany" className="size-full min-h-0 col-span-2 rounded-[1.5rem] md:col-span-1" />
+          <Photo photo={PHOTOS.cafe} tone="tiffany" className="size-full min-h-0 col-span-2 rounded-[1.5rem] md:col-span-1" />
         </motion.div>
       </div>
     </section>
