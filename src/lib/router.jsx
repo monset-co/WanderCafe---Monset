@@ -23,7 +23,7 @@ function transition(update) {
   vt.finished.finally(() => html.classList.remove("vt-flying"));
 }
 
-export function navigate(to) {
+function navigate(to) {
   const url = new URL(to, location.href);
   if (url.pathname === location.pathname) {
     // same page: just glide to the section, no page transition

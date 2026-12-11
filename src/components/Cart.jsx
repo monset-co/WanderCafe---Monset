@@ -151,7 +151,7 @@ function Stepper({ value, onChange, name, min = 0 }) {
 
 // A little paper plane flies from what you tapped to the cart pill, then the pill gives a nod.
 // Native Web Animations along a sampled curve; skipped for reduced motion.
-export function flyToCart(from) {
+function flyToCart(from) {
   const to = document.getElementById("cart-pill");
   if (!to || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const a = from.getBoundingClientRect ? from.getBoundingClientRect() : from;

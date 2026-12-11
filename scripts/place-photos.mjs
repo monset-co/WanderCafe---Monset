@@ -1,4 +1,4 @@
-// Landing-page photos: resources/place/*.jpg (the owner's originals, not deployed) -> public/place/*.webp, resized and
+// Landing-page photos: resources/place/*.jpg (the owner's originals, not deployed or committed) -> public/place/*.webp, resized and
 // compressed for the web. Run `node scripts/place-photos.mjs` after adding or replacing a photo,
 // then point src/data/place.js at the new file.
 import { mkdirSync, readdirSync } from "node:fs";

@@ -1,4 +1,4 @@
-// The full menu, transcribed from the printed menus in resources/. Prices in whole pesos.
+// The full menu, transcribed from the printed menus (kept locally in resources/, not committed). Prices in whole pesos.
 // The cart stores item ids, so keep ids stable once orders exist.
 //
 // options: one pick per group, the first available choice is the default. Choices whose label starts with "No " are left off the receipt line.
