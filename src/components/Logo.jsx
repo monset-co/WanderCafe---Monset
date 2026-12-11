@@ -1,9 +1,9 @@
 import { useId } from "react";
 
 // The flight the plane takes out of the cup: a little loop, then off toward the rim.
-export const TRAIL = "M58 60 C57 46 38 47 40 35 C42 22 64 24 61 36 C58 48 77 43 83 29";
+const TRAIL = "M58 60 C57 46 38 47 40 35 C42 22 64 24 61 36 C58 48 77 43 83 29";
 // where the trail ends, and the plane's heading there (tangent of the last curve)
-export const PLANE_AT = "translate(83 29) rotate(-64)";
+const PLANE_AT = "translate(83 29) rotate(-64)";
 
 // Paper airplane, nose at (0,0) pointing along +x. Two folds, the lower one in shadow.
 export function Plane(props) {

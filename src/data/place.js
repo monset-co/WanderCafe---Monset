@@ -1,18 +1,19 @@
 // Everything about the place itself: photos, amenities, location, what's nearby.
-// Photos: the owner's originals in resources/place/, made web-sized into public/place/ by
-// `node scripts/place-photos.mjs`. A photo with src null shows a "coming soon" placeholder.
+// Photos: put the owner's originals in resources/place/ (kept out of git), make them web-sized into
+// public/place/ with `node scripts/place-photos.mjs`, then set src to "/place/<name>.webp".
+// A photo with src null shows a "coming soon" placeholder.
 // `pos` is the CSS object-position, for photos cropped into a different shape.
 // PLACEHOLDER: the amenities are assumed. Confirm with the owner.
 
 export const PHOTOS = {
-  cafe: { src: "/place/seating-1.webp", label: "The cafe under its roof, open to the garden" },
-  room: { src: "/place/room.webp", label: "The B&B at night", pos: "center 60%" },
-  morning: { src: "/place/cup-aesthetic.webp", label: "Coffee to go in a Wander cup" },
-  counter: { src: "/place/ambience.webp", label: "The coffee bar, with plants and pour-over gear" },
-  seating: { src: "/place/seating.webp", label: "The tea bar and cafe seating" },
-  breakfast: { src: "/place/food-1.webp", label: "Breakfast at Wander" },
-  outside: { src: "/place/ambience-1.webp", label: "The garden courtyard" },
-  takeaway: { src: "/place/food.webp", label: "Lumpia, pasta and more, packed to go" },
+  cafe: { src: null, label: "The cafe under its roof, open to the garden" },
+  room: { src: null, label: "The B&B at night", pos: "center 60%" },
+  morning: { src: null, label: "Coffee to go in a Wander cup" },
+  counter: { src: null, label: "The coffee bar, with plants and pour-over gear" },
+  seating: { src: null, label: "The tea bar and cafe seating" },
+  breakfast: { src: null, label: "Breakfast at Wander" },
+  outside: { src: null, label: "The garden courtyard" },
+  takeaway: { src: null, label: "Lumpia, pasta and more, packed to go" },
 };
 
 // ASSUMED AMENITIES: placeholders until the owner confirms.
