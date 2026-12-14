@@ -404,7 +404,7 @@ export function CartDrawer({ open, onClose }) {
                 {{ pickup: "We'll have it packed and waiting ", "dine-in": "Your food will be on the table ", delivery: "Our rider will bring it around " }[form.mode]}
                 <strong className="text-espresso">{whenText}</strong>.
                 {slow && ` ${nameOf(slow)} is cooked to order (up to ${lead} min), so earlier times aren't offered.`}
-                {!todayOpen && ` We take orders for ${fmtTime(HOURS.open)} to ${fmtTime(HOURS.close)}.`}
+                {!todayOpen && ` We take orders for ${fmtTime(HOURS.open)} to ${fmtTime(HOURS.close)} (Tuesdays to ${fmtTime(HOURS.closeOn[2])}).`}
               </p>
             </section>
 

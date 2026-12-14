@@ -66,7 +66,10 @@ assert.deepEqual([liveSlot(0, "09:30", now).time, liveSlot(0, "07:00", now).time
 const late = Date.parse("2026-11-02T13:00:00Z"); // 9 PM Manila
 assert.deepEqual([liveSlot(0, "19:45", late).day, liveSlot(0, "19:45", late).time], [0, "21:30"]); // 9 PM + 20 min lead
 const later = Date.parse("2026-11-02T14:00:00Z"); // 10 PM Manila: closed, tomorrow
-assert.deepEqual([liveSlot(0, "21:45", later).day, liveSlot(0, "21:45", later).time], [1, "21:45"]);
+assert.deepEqual([liveSlot(0, "14:30", later).day, liveSlot(0, "14:30", later).time], [1, "14:30"]);
+assert.equal(liveSlot(0, "21:45", later).time, "07:00"); // tomorrow is Tuesday, closed by then
+// Tuesday closes at 3 PM: Monday night's "tomorrow" ends at 2:45
+assert.equal(timeSlots(1, later).at(-1), "14:45");
 // one plate item with a required ulam pick
 assert.equal(describeLine({ itemId: "filipino-plate", choices: ["Tocino"] }).label, "Filipino Comfort Plate (Tocino)");
 // Crispy Pata needs 45 min: 9:30 is too soon for it, 9:45 is fine (9:00 + 45)

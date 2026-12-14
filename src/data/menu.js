@@ -9,8 +9,9 @@
 // img: a photo in public/food/<img>.webp (cut from the posters by scripts/crop.mjs).
 // short: the category's name on the sticky chip bar.
 
-// Opening hours, 7 AM to 10 PM. Online orders are ready (or delivered) between these times.
-export const HOURS = { open: "07:00", close: "22:00", leadMinutes: 20, stepMinutes: 15 };
+// Opening hours, 7 AM to 10 PM; Tuesdays 7 AM to 3 PM only. Online orders are ready (or delivered) between these times.
+// closeOn: earlier closing by weekday (0 = Sunday).
+export const HOURS = { open: "07:00", close: "22:00", closeOn: { 2: "15:00" }, leadMinutes: 20, stepMinutes: 15 };
 
 const pick = (name, ...labels) => ({ name, choices: labels.map((l) => (typeof l === "string" ? { label: l } : l)) });
 

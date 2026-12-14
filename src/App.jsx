@@ -59,7 +59,7 @@ function Nav({ path }) {
           <Wordmark tagline={false} className="h-full text-base" />
         </Link>
         <div className="flex items-center gap-4 text-sm font-semibold sm:gap-6">
-          <p className="hidden text-espresso/70 lg:block">Open {fmtTime(HOURS.open)} – {fmtTime(HOURS.close)}</p>
+          <p className="hidden text-espresso/70 lg:block">Open {fmtTime(HOURS.open)} – {fmtTime(HOURS.close)}, Tue to {fmtTime(HOURS.closeOn[2])}</p>
           <Link to="/" className={`${tab} hidden sm:block`}>Home</Link>
           <Link to="/track" className={tab}>
             <span className="sm:hidden">Track</span>
@@ -95,7 +95,7 @@ function Footer() {
             <Link to="/track" className="hover:text-tiffany">Track order</Link>
             <Link to="/#location" className="hover:text-tiffany">Find us</Link>
           </div>
-          <p>Open daily, {fmtTime(HOURS.open)} to {fmtTime(HOURS.close)}</p>
+          <p>Open daily, {fmtTime(HOURS.open)} to {fmtTime(HOURS.close)}; Tuesdays to {fmtTime(HOURS.closeOn[2])}</p>
           <p className="font-display text-lg text-cream">Good food. Slow moments. Better together.</p>
           <p className="tracking-[0.2em] uppercase">Made with care · Served with heart · Made for you</p>
         </div>

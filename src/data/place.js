@@ -20,9 +20,7 @@ export const PHOTOS = {
 
 // ASSUMED AMENITIES: placeholders until the owner confirms.
 export const AMENITIES = [
-  { icon: "wifi", name: "Free Wi-Fi", note: "In the rooms and the cafe" },
   { icon: "snow", name: "Air-conditioned rooms", note: "Cool nights after a beach day" },
-  { icon: "drop", name: "Hot & cold shower", note: "Private bathroom" },
   { icon: "coffee", name: "Breakfast at the cafe", note: "It's a B&B, after all" },
   { icon: "bed", name: "Fresh linens & towels", note: "Changed during longer stays" },
   { icon: "parking", name: "Free parking", note: "For cars and motorbikes" },

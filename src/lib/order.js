@@ -128,8 +128,9 @@ const toHHMM = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m
 // at least `leadMinutes` from now so the kitchen has time.
 export function timeSlots(day, now = Date.now(), lead = HOURS.leadMinutes) {
   const earliest = day === 0 ? minutesPH(now) + lead : 0;
+  const close = HOURS.closeOn[new Date(now + 8 * 36e5 + day * 864e5).getUTCDay()] ?? HOURS.close;
   const out = [];
-  for (let m = toMin(HOURS.open); m <= toMin(HOURS.close) - HOURS.stepMinutes; m += HOURS.stepMinutes)
+  for (let m = toMin(HOURS.open); m <= toMin(close) - HOURS.stepMinutes; m += HOURS.stepMinutes)
     if (m >= earliest) out.push(toHHMM(m));
   return out;
 }

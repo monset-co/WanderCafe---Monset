@@ -4,7 +4,9 @@ import { DRINKS, FOOD, HOURS } from "../data/menu";
 import { pruneCart, useCart } from "../lib/cart";
 import { fmtTime, itemLine, nameOf, photoOf, setLiveMenu } from "../lib/order";
 
-const CATEGORIES = [...FOOD, ...DRINKS];
+// Coffee and Halo Halo lead the tabs, then the rest of the menu in order
+const FIRST = ["coffee", "dessert"];
+const CATEGORIES = [...FIRST.map((id) => [...FOOD, ...DRINKS].find((c) => c.id === id)), ...[...FOOD, ...DRINKS].filter((c) => !FIRST.includes(c.id))];
 const isDrink = (c) => DRINKS.some((d) => d.id === c.id);
 
 const STEPS = ["Pick from the menu", "Pickup, dine-in or delivery", "Pay by GCash, bank or cash"];
@@ -51,7 +53,7 @@ export default function OrderPage() {
             ))}
           </ol>
           <p className="mt-3 text-sm text-espresso/70">
-            Order for today or tomorrow · Open {fmtTime(HOURS.open)} – {fmtTime(HOURS.close)} · Delivery around Moalboal
+            Order for today or tomorrow · Open {fmtTime(HOURS.open)} – {fmtTime(HOURS.close)} (Tue to {fmtTime(HOURS.closeOn[2])}) · Delivery around Moalboal
           </p>
         </div>
       </section>
