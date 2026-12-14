@@ -22,7 +22,8 @@ export default function Amenities() {
               key={a.name}
               {...reveal}
               transition={{ ...reveal.transition, delay: (i % 4) * 0.05 }}
-              className="bg-teal-deep p-7"
+              // ponytail: last two widen to fill the 4-column row; assumes 6 amenities (4 + 2), revisit if the count changes
+              className={`bg-teal-deep p-7 ${i >= AMENITIES.length - 2 ? "lg:col-span-2" : ""}`}
             >
               <span className="grid size-12 place-items-center rounded-full bg-tiffany/15 text-tiffany">
                 <Icon name={a.icon} />
