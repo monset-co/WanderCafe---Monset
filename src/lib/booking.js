@@ -3,7 +3,7 @@ import { DEPOSIT_RATE, ROOMS } from "../data/rooms.js";
 // Shared by the booking form (to show the price) and api/checkout.js (to charge it).
 // The server never trusts a price from the browser; it recomputes it with this.
 
-export const MAX_NIGHTS = 30;
+const MAX_NIGHTS = 30;
 const DAY = 864e5;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
