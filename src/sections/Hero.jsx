@@ -5,6 +5,7 @@ import { Link } from "../lib/router";
 import { LOCATION, PHOTOS } from "../data/place";
 import { HOURS } from "../data/menu";
 import { fmtTime } from "../lib/order";
+import { useOneLine } from "../lib/oneLine";
 
 const ease = [0.23, 1, 0.32, 1];
 const up = (delay) => ({
@@ -17,6 +18,7 @@ const up = (delay) => ({
 const ROUTE = "M-80 690 C 260 720 500 650 580 540 C 650 440 600 330 545 380 C 490 430 600 500 660 360 C 720 220 940 110 1150 95";
 
 export default function Hero({ ready }) {
+  const titleRef = useOneLine();
   return (
     <section className="relative overflow-hidden px-4 pt-28 pb-16 sm:px-8 md:pt-36 md:pb-24">
       <Flight d={ROUTE} viewBox="0 0 1200 700" go={ready} className="pointer-events-none absolute inset-0 h-full w-full text-teal" />
@@ -27,7 +29,7 @@ export default function Hero({ ready }) {
             <motion.p {...up(0.1)} className="text-xs font-bold tracking-[0.3em] text-teal-deep uppercase">
               Cafe + B&amp;B · {LOCATION.area}
             </motion.p>
-            <motion.h1 {...up(0.2)} className="mt-4 font-display text-[clamp(3rem,8vw,6.2rem)] leading-[0.95] font-semibold text-espresso">
+            <motion.h1 ref={titleRef} {...up(0.2)} className="mt-4 font-display text-[clamp(3rem,8vw,6.2rem)] leading-[0.95] font-semibold text-espresso">
               Find your <span className="font-script text-[1.2em] font-normal text-teal">pause.</span>
             </motion.h1>
             <motion.p {...up(0.35)} className="mt-6 max-w-md text-lg text-espresso/80">

@@ -4,14 +4,16 @@ import { Link } from "../lib/router";
 import { PHOTOS } from "../data/place";
 import { ROOMS } from "../data/rooms";
 import { peso } from "../lib/booking";
+import { useOneLine } from "../lib/oneLine";
 
 // The two halves of Wander, side by side, then a look around.
 export default function Spaces() {
+  const titleRef = useOneLine();
   const from = Math.min(...ROOMS.map((r) => r.rate));
   return (
     <section id="spaces" className="scroll-mt-16 px-4 py-24 sm:px-8">
       <div className="mx-auto max-w-6xl">
-        <motion.h2 {...reveal} className="max-w-3xl font-display text-[clamp(2.2rem,5vw,3.8rem)] leading-tight font-semibold">
+        <motion.h2 ref={titleRef} {...reveal} className="max-w-3xl font-display text-[clamp(2.2rem,5vw,3.8rem)] leading-tight font-semibold">
           A cafe to linger in, <span className="brush">a room to rest in.</span>
         </motion.h2>
 

@@ -2,7 +2,7 @@
 
 Find your pause. A landing page for the cafe and B&B (`/`, with the loading screen) and a menu you can order from (`/menu`; `/order` still works): pickup, dine-in, or **delivery around Moalboal** to the guest's exact map pin.
 
-**Payment is by hand for now:** GCash to 0976 123 0012 (Chona Anciano, shown in `src/components/Cart.jsx`), bank transfer (details are a placeholder in `src/components/Cart.jsx`), or cash on pickup/delivery/at the table. GCash and bank transfer need a receipt screenshot. Every order goes straight onto the dashboard's order board with a note starting **PAYMENT TO VERIFY** (or **CASH ON ...**), a link to the receipt, and for delivery the rider's directions and a Google Maps link to the pin. PayMongo (`api/checkout.js`, `api/paymongo-webhook.js`) is kept but switched off.
+**Payment is by hand for now, GCash or bank transfer only (no cash):** GCash by the WanderCafe QR (`public/gcash-qr.jpg`) or to 0977 817 0076 (Trisha Fleur O.), or bank transfer by the LANDBANK InstaPay QR (`public/landbank-qr.jpg`); both are shown in `src/components/Cart.jsx`. Every order needs a receipt screenshot and goes straight onto the dashboard's order board as *payment to verify*, with the guest's phone, notes and, for delivery, the rider's directions and a Google Maps link to the pin. Guests can order for today or pre-order for any future date (calendar in `src/components/DatePicker.jsx`). Delivery is inside a circle shifted inland from the cafe (`DELIVERY` in `src/lib/order.js`); its fees are the DL01-DL03 products, edited in the dashboard's Inventory › Delivery fees. PayMongo (`api/checkout.js`, `api/paymongo-webhook.js`) is kept but switched off.
 
 Room booking (`src/pages/StayPage.jsx`, `src/components/BookingForm.jsx`) is kept in the repo but not shown.
 
@@ -54,5 +54,5 @@ npm run check                # money, validation and webhook-signature checks
    ```
    Put the returned `secret_key` in `PAYMONGO_WEBHOOK_SECRET`. Test and live mode need separate webhooks.
 6. **Order notifications:** in Supabase › Database › Webhooks, add an **Update** webhook on table `orders`, HTTP POST to `https://dashboard.wanderbyfleur.com/api/notify` with header `x-webhook-secret: <the dashboard's WEBHOOK_SECRET>`.
-7. **Test:** order a coffee for today with cash, then one by GCash with a screenshot. Both should appear on the dashboard's order board as *Website*, with the payment note. Then a delivery: its sale should have the *Delivery fee* line and the same total as the website.
+7. **Test:** order a coffee for today by GCash with a screenshot, then a pre-order for next week by bank transfer. Both should appear on the dashboard's order board as *Website*, with the payment note. Then a delivery: its sale should have the *Delivery fee* line and the same total as the website.
 8. Before launch: the bank details in `Cart.jsx`, and the delivery distances and fees in `order.js` (`DELIVERY`).

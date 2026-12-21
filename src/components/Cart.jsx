@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { addToCart, cartSummary, clearCart, setQty, useCart } from "../lib/cart";
-import { peso } from "../lib/booking";
+import { addDays, peso, todayPH } from "../lib/booking";
 import { checkOrder, choiceOn, choicePrice, defaultChoices, DELIVERY, deliveryFee, describeLine, fmtTime, inDeliveryArea, itemLine, leadFor, liveSlot, MAX_QTY, MODES, nameOf, PAYMENTS, photoOf, tierFee, timeSlots } from "../lib/order";
 import { HOURS } from "../data/menu";
 import PayButton, { field, label, placeOrder, Req, useSending } from "./PayButton";
 import PinPicker from "./PinPicker";
+import DatePicker, { longDate } from "./DatePicker";
 import CopyRef from "./CopyRef";
 import { Plane } from "./Logo";
 import { rememberOrder } from "../lib/recent";
@@ -213,8 +214,7 @@ const Step = ({ n, children, missing }) => (
   </h3>
 );
 
-const CASH = { pickup: "Cash on pickup", "dine-in": "Cash at the table", delivery: "Cash on delivery" };
-const EMPTY = { mode: "pickup", day: 0, time: "", name: "", email: "", phone: "", notes: "", address: "", payment: "" };
+const EMPTY = { mode: "pickup", date: "", time: "", name: "", email: "", phone: "", notes: "", address: "", payment: "" };
 
 // Right-hand sheet in four steps: your items, how & when, your details, payment. Then place the order.
 export function CartDrawer({ open, onClose }) {
@@ -234,8 +234,8 @@ export function CartDrawer({ open, onClose }) {
   // the guest's pick, rolled forward if it has passed while the page sat open
   // (later when something cooked to order, like Crispy Pata, is in the cart)
   const lead = leadFor(lines);
-  const slot = liveSlot(form.day, form.time, Date.now(), lead);
-  const todayOpen = timeSlots(0, Date.now(), lead).length > 0;
+  const slot = liveSlot(form.date, form.time, Date.now(), lead);
+  const todayOpen = timeSlots(todayPH(), Date.now(), lead).length > 0;
   const slow = lines.map((l) => describeLine(l)?.item).find((i) => i?.leadMinutes);
   const delivery = form.mode === "delivery";
   const needsProof = !!PAYMENTS[form.payment]?.proof;
@@ -243,7 +243,8 @@ export function CartDrawer({ open, onClose }) {
   const fee = delivery ? deliveryFee(pin) : null;
   const grand = total + (fee?.amount ?? 0) * 100;
 
-  const whenText = slot.time && `${slot.day === 0 ? "today" : "tomorrow"} at ${fmtTime(slot.time)}`;
+  const dayText = slot.date === todayPH() ? "today" : slot.date === addDays(todayPH(), 1) ? "tomorrow" : `on ${longDate(slot.date)}`;
+  const whenText = slot.time && `${dayText} at ${fmtTime(slot.time)}`;
 
   useEffect(() => {
     if (open) ref.current.showModal();
@@ -262,7 +263,7 @@ export function CartDrawer({ open, onClose }) {
     setTried(true);
     // the pin isn't a form field, so check it first and bring the map into view
     if (delivery && (!pin || !inDeliveryArea(pin))) {
-      setError(pin ? `We only deliver within ${DELIVERY.radiusKm} km of the cafe. Move the pin or choose pickup.` : "Drop a pin on the map where we should deliver.");
+      setError(pin ? "We only deliver inside the circle on the map. Move the pin or choose pickup." : "Drop a pin on the map where we should deliver.");
       document.getElementById("pin-picker")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
@@ -270,7 +271,7 @@ export function CartDrawer({ open, onClose }) {
     if (!e.currentTarget.reportValidity()) return;
     const payload = {
       lines: lines.map(({ itemId, choices, qty }) => ({ itemId, choices, qty })),
-      ...form, day: slot.day, time: slot.time,
+      ...form, date: slot.date, time: slot.time,
       ...(delivery ? { lat: pin.lat, lng: pin.lng } : { address: "" }),
     };
     const check = checkOrder(payload); // same rules the server uses
@@ -366,7 +367,7 @@ export function CartDrawer({ open, onClose }) {
               {delivery && (
                 <div id="pin-picker" className="scroll-mt-20">
                   <p className="mt-4 text-sm text-espresso/80">
-                    <strong>Delivery around Moalboal only</strong> (within {DELIVERY.radiusKm} km of the cafe). Put the pin on your exact spot so the rider finds you.
+                    <strong>Delivery around Moalboal only</strong>, inside the circle on the map. Put the pin on your exact spot so the rider finds you.
                     <span className="mt-1 block text-espresso/70">
                       Delivery fee: {DELIVERY.tiers.map((t) => `${peso(tierFee(t) * 100)} ${t.label}`).join(" · ")}.
                     </span>
@@ -385,15 +386,12 @@ export function CartDrawer({ open, onClose }) {
                 </div>
               )}
 
-              <div className="mt-4 grid grid-cols-2 gap-3">
+              <div className="mt-4 space-y-3">
                 <div>
-                  <label htmlFor="day" className={label}>Day</label>
-                  <select id="day" className={field} value={slot.day} onChange={(e) => set({ day: Number(e.target.value) })}>
-                    {todayOpen && <option value={0}>Today</option>}
-                    <option value={1}>Tomorrow</option>
-                  </select>
+                  <p className={label}>Day</p>
+                  <DatePicker value={slot.date} todayOpen={todayOpen} onChange={(date) => set({ date })} />
                 </div>
-                <div>
+                <div className="max-w-[12rem]">
                   <label htmlFor="time" className={label}>{{ pickup: "Ready at", "dine-in": "Table at", delivery: "Deliver at" }[form.mode]}</label>
                   <select id="time" className={field} value={slot.time} onChange={(e) => set({ time: e.target.value })}>
                     {slot.slots.map((s) => <option key={s} value={s}>{fmtTime(s)}</option>)}
@@ -446,7 +444,7 @@ export function CartDrawer({ open, onClose }) {
               </div>
               <fieldset className="mt-4">
                 <legend className={label}><Req>How will you pay?</Req></legend>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {Object.entries(PAYMENTS).map(([v, p]) => (
                     <label
                       key={v}
@@ -454,7 +452,7 @@ export function CartDrawer({ open, onClose }) {
                     >
                       <input type="radio" name="payment" value={v} required className="sr-only" checked={form.payment === v} onChange={() => set({ payment: v })} />
                       <PayIcon kind={v} />
-                      {v === "cash" ? <span>Cash<span className="block text-[11px] font-semibold opacity-75">{CASH[form.mode].replace("Cash ", "")}</span></span> : p.label}
+                      {p.label}
                     </label>
                   ))}
                 </div>
@@ -463,15 +461,28 @@ export function CartDrawer({ open, onClose }) {
               {form.payment === "gcash" && (
                 <div className="mt-4 rounded-2xl bg-white p-4 ring-1 ring-espresso/10">
                   <p className="text-center text-sm">
-                    Send exactly <strong className="text-lg text-teal-deep tabular-nums">{peso(grand)}</strong> by GCash to
+                    Send exactly <strong className="text-lg text-teal-deep tabular-nums">{peso(grand)}</strong> by scanning this QR in GCash
                   </p>
+                  <img
+                    src="/gcash-qr.jpg"
+                    alt="GCash QR code for WanderCafe, Trisha Fleur O."
+                    width="1080"
+                    height="1920"
+                    className="mx-auto mt-3 w-full max-w-[220px] rounded-xl ring-1 ring-espresso/10"
+                  />
                   <dl className="mt-3 grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 text-sm">
                     <dt className="text-espresso/60">GCash number</dt>
-                    <dd><CopyRef compact value="0976 123 0012" copyValue="09761230012" /></dd>
+                    <dd><CopyRef compact value="0977 817 0076" copyValue="09778170076" /></dd>
                     <dt className="text-espresso/60">Account name</dt>
-                    <dd className="font-semibold">Chona Anciano</dd>
+                    <dd className="font-semibold">Trisha Fleur O.</dd>
                   </dl>
-                  <p className="mt-3 text-center text-xs text-espresso/65">In GCash, tap Send › Express Send and enter the number above.</p>
+                  <p className="mt-3 text-center text-xs text-espresso/65">
+                    On your phone?{" "}
+                    <a href="/gcash-qr.jpg" download="wander-cafe-gcash-qr.jpg" className="font-bold text-teal-deep underline">
+                      Save the QR
+                    </a>{" "}
+                    and upload it in GCash › Pay QR, or tap Send › Express Send and enter the number above.
+                  </p>
                 </div>
               )}
               {form.payment === "bank_transfer" && (
@@ -500,13 +511,6 @@ export function CartDrawer({ open, onClose }) {
                   </p>
                 </div>
               )}
-              {form.payment === "cash" && (
-                <p className="mt-4 rounded-2xl bg-white p-4 text-sm ring-1 ring-espresso/10">
-                  Pay <strong className="tabular-nums">{peso(grand)}</strong> in cash{" "}
-                  {{ pickup: "when you pick up your order", "dine-in": "at the table", delivery: "to the rider" }[form.mode]}.
-                  {delivery && " Exact change helps!"}
-                </p>
-              )}
               {needsProof && <ProofUpload file={proof} onChange={(f) => (setError(""), setProof(f))} />}
               {needsProof && (
                 <p className="mt-2 text-xs text-espresso/65">We check every payment by hand and start your order once it's confirmed.</p>
@@ -519,7 +523,7 @@ export function CartDrawer({ open, onClose }) {
                 <span className="tabular-nums">{peso(grand)}</span>
               </div>
               <p role="alert" className="mb-2 min-h-5 text-sm font-semibold text-[#a3402a]">{error}</p>
-              <PayButton sending={sending} note={form.payment ? `${form.payment === "cash" ? CASH[form.mode] : PAYMENTS[form.payment].label} · ${MODES[form.mode]} ${whenText}` : "Choose how you'll pay in step 4"}>
+              <PayButton sending={sending} note={form.payment ? `${PAYMENTS[form.payment].label} · ${MODES[form.mode]} ${whenText}` : "Choose how you'll pay in step 4"}>
                 Place order · {peso(grand)}
               </PayButton>
             </footer>
@@ -575,7 +579,6 @@ function ProofUpload({ file, onChange }) {
 
 // After the order is in: the ref, what happens next
 function Placed({ placed, onDone }) {
-  const check = PAYMENTS[placed.payment]?.proof;
   return (
     <div className="flex flex-1 flex-col items-center px-6 py-10 text-center">
       <span className="grid size-16 place-items-center rounded-full bg-tiffany/60 text-3xl text-teal-deep">✓</span>
@@ -584,14 +587,12 @@ function Placed({ placed, onDone }) {
         <CopyRef value={placed.ref} />
       </div>
       <div className="mt-5 w-full space-y-2 rounded-2xl bg-white p-4 text-left text-sm ring-1 ring-espresso/10">
-        <p><span className="text-espresso/60">Total:</span> <strong className="tabular-nums">{peso(placed.total)}</strong> · {placed.payment === "cash" ? CASH[placed.mode] : PAYMENTS[placed.payment].label}</p>
+        <p><span className="text-espresso/60">Total:</span> <strong className="tabular-nums">{peso(placed.total)}</strong> · {PAYMENTS[placed.payment].label}</p>
         <p><span className="text-espresso/60">{MODES[placed.mode]}:</span> <strong>{placed.when}</strong></p>
         {placed.mode === "delivery" && <p><span className="text-espresso/60">Deliver to:</span> {placed.address}</p>}
       </div>
       <p className="mt-5 text-sm text-espresso/80">
-        {check
-          ? "We'll check your payment and start preparing as soon as it's confirmed. We'll call or text you if anything's off."
-          : "Please have your cash ready. We'll call or text you if anything comes up."}
+        We'll check your payment and start preparing as soon as it's confirmed. We'll call or text you if anything's off.
       </p>
       <p className="mt-2 text-xs text-espresso/60">We've also saved it on this phone under Track order › Your recent orders.</p>
       <Link to={`/track?ref=${placed.ref}`} onClick={onDone} className="mt-8 rounded-full bg-teal-deep px-8 py-3.5 font-bold text-cream">
@@ -606,7 +607,5 @@ function PayIcon({ kind }) {
   const common = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, className: "size-6" };
   if (kind === "gcash")
     return <svg {...common}><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2" /></svg>;
-  if (kind === "cash")
-    return <svg {...common}><rect x="2.5" y="6" width="19" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 9.5v5M18 9.5v5" /></svg>;
   return <svg {...common}><path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18" /></svg>;
 }

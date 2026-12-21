@@ -2,7 +2,7 @@ import { db, hasDb, json } from "./_db.js";
 
 // GET /api/track?ref=WDO-...: the guest's order status for the Track order page.
 // Refs carry 8 random hex characters; only progress is returned (no name, phone, address or items).
-//   payment: "to_verify" (GCash/bank, not checked yet) | "confirmed" | "cash" (paid on handover)
+//   payment: "to_verify" (GCash/bank, not checked yet) | "confirmed"
 //   dispatched: the rider has left (delivery);  completed: served, picked up or delivered
 //   cancelled: the sale was voided on the dashboard, or the order never reached the board
 export async function GET(request) {
@@ -26,7 +26,7 @@ export async function GET(request) {
       time: o.ready_time,
       placedAt: o.created_at,
       method: o.payment_method ?? "online",
-      payment: o.status === "paid" ? "confirmed" : o.payment_method === "cash" ? "cash" : "to_verify",
+      payment: o.status === "paid" ? "confirmed" : "to_verify",
       paidAt: o.paid_at,
       dispatched: !!o.dispatched_at,
       dispatchedAt: o.dispatched_at,

@@ -6,7 +6,10 @@
 //   (/api/menu); the prices in this file are only the fallback while that loads.
 // A choice can carry `code` (it IS a different POS product: each ulam, the Crispy Pata group meal) or
 //   `extra` (a paid add-on product on top: AD01 drink, AD02 cheese). Its `price` is again the fallback.
-// img: a photo in public/food/<img>.webp (cut from the posters by scripts/crop.mjs).
+// img: a photo in public/food/<img>.webp (cut from the posters by scripts/crop.mjs). Stock photos (Unsplash License,
+//   free for commercial use) stand in for dishes without one: bacon-longaniza, sausage-ham, spam-jam, mango-cream-cheese,
+//   tuna-melt, egg-cheese, bolognese, asian-beef-pasta. Replace them by uploading a real photo in the dashboard
+//   (Inventory › Details), which wins over these.
 // short: the category's name on the sticky chip bar.
 
 // Opening hours, 7 AM to 10 PM; Tuesdays 7 AM to 3 PM only. Online orders are ready (or delivered) between these times.
@@ -77,8 +80,8 @@ export const FOOD = [
     short: "Combos",
     note: "Comes with coffee or juice",
     items: [
-      { id: "bacon-longaniza", code: "CM01", name: "Bacon + Longaniza", price: 245, desc: "3 crispy bacon, 2 juicy longaniza with sunny egg.", options: [pick("Drink", "Coffee", "Juice")] },
-      { id: "sausage-ham", code: "CM02", name: "Sausage + Ham", price: 245, desc: "Hungarian sausage, 2 ham with sunny egg.", options: [pick("Drink", "Coffee", "Juice")] },
+      { id: "bacon-longaniza", code: "CM01", name: "Bacon + Longaniza", price: 245, img: "bacon-longaniza", desc: "3 crispy bacon, 2 juicy longaniza with sunny egg.", options: [pick("Drink", "Coffee", "Juice")] },
+      { id: "sausage-ham", code: "CM02", name: "Sausage + Ham", price: 245, img: "sausage-ham", desc: "Hungarian sausage, 2 ham with sunny egg.", options: [pick("Drink", "Coffee", "Juice")] },
     ],
   },
   {
@@ -86,11 +89,11 @@ export const FOOD = [
     name: "Sandwich Creations",
     short: "Sandwiches",
     items: [
-      { id: "spam-jam", code: "SN01", name: "Spam & Jam", price: 159, desc: "Crispy spam, sweet strawberry jam, and sunny side up." },
-      { id: "mango-cream-cheese", code: "SN02", name: "Mango Cream Cheese", price: 159, desc: "Toasted bread, cream cheese, mango slices, honey drizzle, walnut, granola." },
-      { id: "tuna-melt", code: "SN03", name: "Tuna Melt", price: 149, desc: "Tuna, mayo, egg, lettuce, cheese." },
+      { id: "spam-jam", code: "SN01", name: "Spam & Jam", price: 159, img: "spam-jam", desc: "Crispy spam, sweet strawberry jam, and sunny side up." },
+      { id: "mango-cream-cheese", code: "SN02", name: "Mango Cream Cheese", price: 159, img: "mango-cream-cheese", desc: "Toasted bread, cream cheese, mango slices, honey drizzle, walnut, granola." },
+      { id: "tuna-melt", code: "SN03", name: "Tuna Melt", price: 149, img: "tuna-melt", desc: "Tuna, mayo, egg, lettuce, cheese." },
       { id: "ham-egg", code: "SN04", name: "Ham & Egg", price: 145, img: "sandwich", desc: "Ham, boiled egg, crisp lettuce." },
-      { id: "egg-cheese", code: "SN05", name: "Egg & Cheese", price: 129, desc: "Sliced boiled egg, cheddar cheese, crisp lettuce." },
+      { id: "egg-cheese", code: "SN05", name: "Egg & Cheese", price: 129, img: "egg-cheese", desc: "Sliced boiled egg, cheddar cheese, crisp lettuce." },
     ],
   },
   {
@@ -101,8 +104,8 @@ export const FOOD = [
     items: [
       { id: "carbonara", code: "PA01", name: "Creamy Carbonara", price: 229, img: "carbonara", desc: "Classic and creamy pasta with bacon, egg, and parmesan cheese." },
       { id: "pasta-sardines", code: "PA02", name: "Pasta Sardines", price: 185, img: "pasta-sardines", desc: "Flavorful pasta with sardines, garlic, and herbs.", options: [pick("Flavor", "Original", "Spicy")] },
-      { id: "bolognese", code: "PA03", name: "Bolognese", price: 259, desc: "Hearty meaty sauce with a rich tomato base, slow cooked to perfection." },
-      { id: "asian-beef-pasta", code: "PA04", name: "Asian Beef Pasta", price: 259, desc: "Savory and slightly sweet stir-fry style pasta with tender beef and veggies." },
+      { id: "bolognese", code: "PA03", name: "Bolognese", price: 259, img: "bolognese", desc: "Hearty meaty sauce with a rich tomato base, slow cooked to perfection." },
+      { id: "asian-beef-pasta", code: "PA04", name: "Asian Beef Pasta", price: 259, img: "asian-beef-pasta", desc: "Savory and slightly sweet stir-fry style pasta with tender beef and veggies." },
       { id: "beef-penne", code: "PA05", name: "Beef Penne", price: 259, img: "penne", desc: "Penne pasta tossed in a rich, savory sauce with tender beef and herbs." },
       { id: "sotanghon", code: "PA06", name: "Sotanghon", price: 249, img: "sotanghon", desc: "Filipino-style glass noodles stir-fried with veggies, chicken strips, and savory seasoning." },
     ],
@@ -129,7 +132,12 @@ export const FOOD = [
   },
 ];
 
-const drinks = (prefix, list) => list.map(([name, price, code]) => ({ id: prefix + "-" + name.toLowerCase().replace(/[^a-z]+/g, "-"), code, name, price }));
+// every drink has a stock photo (Unsplash License) at public/food/<id>.webp, until a real one is uploaded in the dashboard
+const drinks = (prefix, list) =>
+  list.map(([name, price, code]) => {
+    const id = prefix + "-" + name.toLowerCase().replace(/[^a-z]+/g, "-");
+    return { id, code, name, price, img: id };
+  });
 
 export const DRINKS = [
   {
