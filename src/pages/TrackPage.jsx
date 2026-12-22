@@ -4,9 +4,9 @@ import { field, label } from "../components/PayButton";
 import { fmtTime } from "../lib/order";
 import { recentOrders } from "../lib/recent";
 import { Link } from "../lib/router";
+import { useOneLine } from "../lib/oneLine";
 
 const METHOD = { gcash: "GCash", bank_transfer: "bank transfer", online: "online payment" };
-const CASH = { pickup: "Pay in cash when you pick it up", "dine-in": "Pay in cash at the table", delivery: "Pay the rider in cash" };
 const DONE = { pickup: "Picked up", "dine-in": "Served", delivery: "Delivered" };
 const POLL_MS = 15000;
 
@@ -20,6 +20,7 @@ const dayLabel = (date) => {
 // /track: is my payment confirmed, is it on the way, is it done? Follows what staff tap on the dashboard's
 // order board (Confirm payment, Out for delivery, Done). Checks again every 15 s while the tab is open.
 export default function TrackPage() {
+  const titleRef = useOneLine();
   const [input, setInput] = useState(() => new URLSearchParams(location.search).get("ref") ?? "");
   const [ref, setRef] = useState(input.trim().toUpperCase());
   const [order, setOrder] = useState(null);
@@ -65,7 +66,7 @@ export default function TrackPage() {
     <section className="px-4 pt-24 pb-24 sm:px-8 md:pt-32">
       <div className="mx-auto max-w-xl">
         <p className="text-xs font-bold tracking-[0.3em] text-teal-deep uppercase">Track order</p>
-        <h1 className="mt-3 font-display text-[clamp(2.2rem,5vw,3.4rem)] leading-tight font-semibold">
+        <h1 ref={titleRef} className="mt-3 font-display text-[clamp(2.2rem,5vw,3.4rem)] leading-tight font-semibold">
           Where's <span className="brush">my order?</span>
         </h1>
 
@@ -130,15 +131,13 @@ function Progress({ order: o }) {
   const paid = o.payment === "confirmed";
   const steps = [
     { key: "received", title: "Order received", note: `${{ pickup: "Pickup", "dine-in": "Dine-in", delivery: "Delivery" }[o.mode]} ${dayLabel(o.date)} at ${fmtTime(o.time)}`, done: true, at: o.placedAt },
-    o.payment === "cash"
-      ? { key: "pay", title: CASH[o.mode], note: "No need to send anything now.", done: true, info: true }
-      : {
-          key: "pay",
-          title: paid ? "Payment confirmed" : "Confirming your payment",
-          note: paid ? `Your ${METHOD[o.method] ?? "payment"} has been checked. Thank you!` : `We're checking your ${METHOD[o.method] ?? "payment"} receipt. This usually takes a few minutes.`,
-          done: paid,
-          at: o.paidAt,
-        },
+    {
+      key: "pay",
+      title: paid ? "Payment confirmed" : "Confirming your payment",
+      note: paid ? `Your ${METHOD[o.method] ?? "payment"} has been checked. Thank you!` : `We're checking your ${METHOD[o.method] ?? "payment"} receipt. This usually takes a few minutes.`,
+      done: paid,
+      at: o.paidAt,
+    },
     delivery && {
       key: "out",
       title: "Out for delivery",

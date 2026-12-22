@@ -1,15 +1,17 @@
 import { motion } from "motion/react";
 import { Icon, reveal } from "../components/ui";
 import { AMENITIES } from "../data/place";
+import { useOneLine } from "../lib/oneLine";
 
 export default function Amenities() {
+  const titleRef = useOneLine();
   return (
     <section id="amenities" className="scroll-mt-16 bg-teal-deep px-4 py-24 text-cream sm:px-8">
       <div className="mx-auto max-w-6xl">
         <motion.div {...reveal} className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <p className="text-xs font-bold tracking-[0.3em] text-tiffany uppercase">Amenities</p>
-            <h2 className="mt-4 font-display text-[clamp(2.2rem,5vw,3.6rem)] leading-tight font-semibold">
+            <h2 ref={titleRef} className="mt-4 font-display text-[clamp(2.2rem,5vw,3.6rem)] leading-tight font-semibold">
               The little things, covered.
             </h2>
           </div>

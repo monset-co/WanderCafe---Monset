@@ -66,6 +66,7 @@ body {
 
 @keyframes page-out { to { opacity: 0; transform: translateY(-14px); } }
 @keyframes page-in { from { opacity: 0; transform: translateY(28px); } }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
 
 .vt-plane {
   display: none;

@@ -65,7 +65,10 @@ export async function placeOrder(payload, proof) {
   const body = new FormData();
   body.set("order", JSON.stringify(payload));
   if (proof) body.set("proof", proof);
-  const r = await fetch("/api/order", { method: "POST", body });
+  // a dropped connection makes fetch throw "Failed to fetch": say what that means instead
+  const r = await fetch("/api/order", { method: "POST", body }).catch(() => {
+    throw new Error("We couldn't reach the cafe. Check your connection and try again.");
+  });
   const data = await r.json().catch(() => ({}));
   if (!r.ok || !data.ref) throw new Error(data.error || "Something went wrong. Please try again.");
   return data;

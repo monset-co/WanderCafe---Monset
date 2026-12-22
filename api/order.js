@@ -1,12 +1,12 @@
 import { randomBytes } from "node:crypto";
-import { checkOrder, deliveryKm, fmtTime, MODES, PAYMENTS, setLiveMenu } from "../src/lib/order.js";
+import { checkOrder, fmtTime, MODES, PAYMENTS, setLiveMenu } from "../src/lib/order.js";
 import { db, hasDb, json, loadMenu, upload } from "./_db.js";
 
 // POST /api/order  (multipart form: `order` = the cart and form as JSON, `proof` = receipt screenshot)
-// Orders paid by GCash QR, bank transfer or cash, checked by the owner by hand. No payment gateway.
+// Orders paid by GCash or bank transfer (never cash), checked by the owner by hand. No payment gateway.
 // The order is priced and validated here with the same code the page uses (the browser's numbers are
 // never trusted), the receipt goes to the private payment-proofs bucket, and the dashboard's
-// record_web_order puts it straight on the order board with a "PAYMENT TO VERIFY" / "CASH ON ..." note.
+// record_web_order puts it straight on the order board as "payment to verify".
 const MAX_PROOF = 5 * 1024 * 1024;
 const IMAGE = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif" };
 
@@ -61,17 +61,11 @@ export async function POST(request) {
   });
   if (!saved.ok) return json({ error: "We couldn't save your order. Please try again." }, 500);
 
-  // what the order board's note adds for the staff and rider
-  const site = process.env.SITE_URL || new URL(request.url).origin;
-  const extra = [
-    token && `Receipt: ${site}/api/proof?t=${token}`,
-    d && `DELIVER TO: ${d.address}`,
-    d && `Fee ₱${d.fee.amount} (${deliveryKm(d).toFixed(1)} km)`,
-    d && `Pin: https://maps.google.com/?q=${d.lat.toFixed(6)},${d.lng.toFixed(6)}`,
-  ].filter(Boolean).join(" · ");
+  // The order board reads the phone, notes, delivery address, pin and fee straight from this order row
+  // (dashboard order_board / web_order_info), so nothing extra goes in the sale's note.
   const r = await db("rpc/record_web_order", {
     method: "POST",
-    body: { p_ref: ref, p_payment_id: null, p_method: o.payment, p_verified: false, p_extra: extra },
+    body: { p_ref: ref, p_payment_id: null, p_method: o.payment, p_verified: false, p_extra: null },
   });
   if (!r.ok) {
     await db(`orders?ref=eq.${ref}`, { method: "PATCH", body: { status: "cancelled" } });

@@ -3,6 +3,7 @@ import { Icon, reveal } from "../components/ui";
 import { kmFrom, LOCATION, SPOTS } from "../data/place";
 import { HOURS } from "../data/menu";
 import { fmtTime } from "../lib/order";
+import { useOneLine } from "../lib/oneLine";
 
 // Google's keyless embed: no API key, no script, just an iframe at the pin.
 const EMBED = `https://maps.google.com/maps?q=${LOCATION.lat},${LOCATION.lng}&z=14&output=embed`;
@@ -10,12 +11,13 @@ const DIRECTIONS = `https://www.google.com/maps/dir/?api=1&destination=${LOCATIO
 const spotUrl = (s) => `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`;
 
 export default function Location() {
+  const titleRef = useOneLine();
   return (
     <section id="location" className="scroll-mt-16 px-4 py-24 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <motion.div {...reveal}>
           <p className="text-xs font-bold tracking-[0.3em] text-teal-deep uppercase">Find us</p>
-          <h2 className="mt-4 font-display text-[clamp(2.2rem,5vw,3.8rem)] leading-tight font-semibold">
+          <h2 ref={titleRef} className="mt-4 font-display text-[clamp(2.2rem,5vw,3.8rem)] leading-tight font-semibold">
             Wander off, <span className="brush">then wander back.</span>
           </h2>
         </motion.div>

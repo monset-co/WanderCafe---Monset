@@ -23,7 +23,7 @@ export default function PinPicker({ value, onChange }) {
     (async () => {
       const [{ default: L }] = await Promise.all([import("leaflet"), import("leaflet/dist/leaflet.css")]);
       if (!alive || !box.current) return;
-      const m = L.map(box.current, { zoomControl: true, attributionControl: true }).setView([LOCATION.lat, LOCATION.lng], 14);
+      const m = L.map(box.current, { zoomControl: true, attributionControl: true });
       const layers = {
         street: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
@@ -35,8 +35,9 @@ export default function PinPicker({ value, onChange }) {
         }),
       };
       layers.street.addTo(m);
-      // the delivery area, and the cafe itself
-      L.circle([LOCATION.lat, LOCATION.lng], { radius: DELIVERY.radiusKm * 1000, color: "#2f625e", weight: 1.5, fillOpacity: 0.04, interactive: false }).addTo(m);
+      // the delivery area (shifted inland from the cafe, so it covers land, not sea), and the cafe itself
+      const area = L.circle([DELIVERY.center.lat, DELIVERY.center.lng], { radius: DELIVERY.radiusKm * 1000, color: "#2f625e", weight: 1.5, fillOpacity: 0.05, interactive: false }).addTo(m);
+      m.fitBounds(area.getBounds(), { padding: [8, 8] });
       L.marker([LOCATION.lat, LOCATION.lng], { icon: cafeIcon(L), interactive: false, keyboard: false }).addTo(m);
 
       const marker = L.marker([LOCATION.lat, LOCATION.lng], { icon: pinIcon(L), draggable: true, autoPan: true, title: "Delivery pin" });
@@ -50,7 +51,7 @@ export default function PinPicker({ value, onChange }) {
       map.current = { L, map: m, marker, accuracy, layers };
       setReady(true);
       // the drawer may still be animating in: measure again once it has settled
-      setTimeout(() => m.invalidateSize(), 350);
+      setTimeout(() => (m.invalidateSize(), m.fitBounds(area.getBounds(), { padding: [8, 8] })), 350);
     })();
     return () => {
       alive = false;
@@ -147,7 +148,7 @@ export default function PinPicker({ value, onChange }) {
         )}
         {value && !ok && (
           <p className="text-[#a3402a]">
-            That pin is {km.toFixed(1)} km away. We only deliver around Moalboal (within {DELIVERY.radiusKm} km). Choose pickup instead, or move the pin.
+            That pin is outside our delivery area ({km.toFixed(1)} km from Wander). We only deliver inside the circle on the map. Choose pickup instead, or move the pin.
           </p>
         )}
       </div>

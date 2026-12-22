@@ -12,26 +12,28 @@ export const findItem = (id) => ITEMS.get(id);
 
 export const MAX_QTY = 20;
 
-// Delivery: Moalboal only, to the guest's exact map pin, up to 5 km in a straight line from the cafe.
-// The fee goes by that distance: the first tier the pin falls within. Each tier is a product in the
+// Delivery: Moalboal only, to the guest's exact map pin, inside the delivery circle. The circle is shifted
+// inland from the cafe (less sea): its top edge is the north tip of Basdaku/Saavedra and it just takes in Bugho.
+// The fee goes by straight-line distance from the CAFE: the first tier the pin falls within. Each tier is a product in the
 // dashboard's Inventory (DL01-DL03), so the fee is rung up with the order and its price can be changed
 // there; `fee` is the fallback until the live prices load.
 export const DELIVERY = {
-  radiusKm: 5,
+  center: { lat: 9.964, lng: 123.391 },
+  radiusKm: 3.7,
   tiers: [
     { upToKm: 1, code: "DL01", fee: 40, label: "up to 1 km" },
     { upToKm: 3, code: "DL02", fee: 55, label: "1–3 km" },
-    { upToKm: 5, code: "DL03", fee: 80, label: "town proper" },
+    { upToKm: 6, code: "DL03", fee: 80, label: "3 km and beyond" }, // the circle's farthest edge is about 5.8 km from the cafe
   ],
 };
 export const deliveryKm = (pin) => kmFrom(LOCATION, pin);
 export const inDeliveryArea = (pin) =>
-  Number.isFinite(pin?.lat) && Number.isFinite(pin?.lng) && deliveryKm(pin) <= DELIVERY.radiusKm;
+  Number.isFinite(pin?.lat) && Number.isFinite(pin?.lng) && kmFrom(DELIVERY.center, pin) <= DELIVERY.radiusKm;
 
-// How the guest pays. The owner checks GCash and bank transfers by hand (receipt screenshot required).
+// How the guest pays: GCash or bank transfer only (no cash). The owner checks each one by hand from the
+// receipt screenshot the guest uploads.
 export const PAYMENTS = {
   gcash: { label: "GCash", proof: true },
-  cash: { label: "Cash", proof: false },
   bank_transfer: { label: "Bank transfer", proof: true },
 };
 export const MODES = { pickup: "Pickup", "dine-in": "Dine-in", delivery: "Delivery" };
@@ -124,23 +126,30 @@ const minutesPH = (now) => {
 const toMin = (hhmm) => +hhmm.slice(0, 2) * 60 + +hhmm.slice(3);
 const toHHMM = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
-// Pickup / dine-in times for today (day 0) or tomorrow (day 1), every 15 min while open,
-// at least `leadMinutes` from now so the kitchen has time.
-export function timeSlots(day, now = Date.now(), lead = HOURS.leadMinutes) {
-  const earliest = day === 0 ? minutesPH(now) + lead : 0;
-  const close = HOURS.closeOn[new Date(now + 8 * 36e5 + day * 864e5).getUTCDay()] ?? HOURS.close;
+// Pickup / dine-in / delivery times for a date ("YYYY-MM-DD", Manila), every 15 min while open. Today's
+// start at least `lead` minutes from now so the kitchen has time; a past date has none. Any future date
+// is open (pre-orders), with that weekday's closing time (Tuesdays close early).
+export function timeSlots(date, now = Date.now(), lead = HOURS.leadMinutes) {
+  const today = todayPH(now);
+  if (!ISO_DATE.test(date) || date < today) return [];
+  const earliest = date === today ? minutesPH(now) + lead : 0;
+  const close = HOURS.closeOn[new Date(date + "T00:00:00Z").getUTCDay()] ?? HOURS.close;
   const out = [];
   for (let m = toMin(HOURS.open); m <= toMin(close) - HOURS.stepMinutes; m += HOURS.stepMinutes)
     if (m >= earliest) out.push(toHHMM(m));
   return out;
 }
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-// The day/time to actually use: the guest's pick while it's still offered, else the next open slot
-// (tomorrow once today's last slot has passed). Keeps a cart left open for a while from going stale.
-export function liveSlot(day, time, now = Date.now(), lead = HOURS.leadMinutes) {
-  if (day === 0 && !timeSlots(0, now, lead).length) day = 1;
-  const slots = timeSlots(day, now, lead);
-  return { day, time: slots.includes(time) ? time : slots[0], slots };
+// The date/time to actually use: the guest's pick while it's still offered, else the next open slot
+// (tomorrow once today's last slot has passed, today if the date picked has gone by). Keeps a cart left
+// open for a while from going stale.
+export function liveSlot(date, time, now = Date.now(), lead = HOURS.leadMinutes) {
+  const today = todayPH(now);
+  if (!ISO_DATE.test(date) || date < today) date = today;
+  if (date === today && !timeSlots(today, now, lead).length) date = addDays(today, 1);
+  const slots = timeSlots(date, now, lead);
+  return { date, time: slots.includes(time) ? time : slots[0], slots };
 }
 
 // a slot picked while filling in the form stays valid this much longer, so a guest who picked
@@ -169,15 +178,16 @@ export function checkOrder(input, now = Date.now()) {
   }
 
   if (!MODES[o.mode]) return { error: "Choose pickup, dine-in or delivery." };
-  if (o.day !== 0 && o.day !== 1) return { error: "Choose today or tomorrow." };
-  if (!timeSlots(o.day, now - GRACE_MS, leadFor(lines)).includes(o.time)) return { error: "That time isn't available anymore. Please pick another." };
+  if (!ISO_DATE.test(o.date ?? "") || Number.isNaN(Date.parse(o.date))) return { error: "Choose a date." };
+  if (o.date < todayPH(now)) return { error: "That date has passed. Please pick another." };
+  if (!timeSlots(o.date, now - GRACE_MS, leadFor(lines)).includes(o.time)) return { error: "That time isn't available anymore. Please pick another." };
 
   let delivery = null;
   if (o.mode === "delivery") {
     const pin = { lat: Number(o.lat), lng: Number(o.lng) };
     if (o.lat == null || o.lng == null || !Number.isFinite(pin.lat) || !Number.isFinite(pin.lng))
       return { error: "Drop a pin on the map where we should deliver." };
-    if (!inDeliveryArea(pin)) return { error: `Sorry, we only deliver around Moalboal (within ${DELIVERY.radiusKm} km of the cafe).` };
+    if (!inDeliveryArea(pin)) return { error: "Sorry, we only deliver around Moalboal, inside the circle on the map." };
     const address = String(o.address ?? "").trim();
     if (address.length < 5 || address.length > 200) return { error: "Tell the rider your house, street or a landmark." };
     delivery = { ...pin, address, fee: deliveryFee(pin) };
@@ -195,6 +205,5 @@ export function checkOrder(input, now = Date.now()) {
 
   // items, plus the delivery fee (kept out of `lines`: it isn't food for the kitchen's lead time)
   const total = (lines.reduce((sum, l) => sum + l.unit * l.qty, 0) + (delivery?.fee.amount ?? 0)) * 100;
-  const date = addDays(todayPH(now), o.day);
-  return { lines, order: { mode: o.mode, date, time: o.time, name, email, phone, notes, payment: o.payment, delivery }, total };
+  return { lines, order: { mode: o.mode, date: o.date, time: o.time, name, email, phone, notes, payment: o.payment, delivery }, total };
 }
