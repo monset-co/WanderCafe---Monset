@@ -149,6 +149,21 @@ function Progress({ order: o }) {
   ].filter(Boolean);
   const current = steps.findIndex((s) => !s.done);
 
+  if (o.denied)
+    return (
+      <div className="mt-8 rounded-3xl bg-white p-6 ring-1 ring-espresso/10">
+        <CopyRef value={o.ref} compact />
+        <p className="mt-3 font-display text-2xl font-semibold text-[#a3402a]">We couldn't accept this order</p>
+        <div className="mt-4 rounded-2xl bg-[#fdf3f0] p-4 ring-1 ring-[#a3402a]/25">
+          <p className="text-xs font-bold tracking-wider text-[#a3402a] uppercase">Reason</p>
+          {o.denied.reason && <p className="mt-1 font-semibold">{o.denied.reason}</p>}
+          {o.denied.note && <p className="mt-1 text-sm break-words whitespace-pre-line text-espresso/80">{o.denied.note}</p>}
+        </div>
+        <p className="mt-4 text-sm text-espresso/75">If you already paid, please message us with your reference.</p>
+        <Link to="/menu" className="mt-5 inline-block rounded-full bg-teal-deep px-6 py-3 font-bold text-cream">Order again</Link>
+      </div>
+    );
+
   if (o.cancelled)
     return (
       <div className="mt-8 rounded-3xl bg-white p-6 ring-1 ring-espresso/10">
